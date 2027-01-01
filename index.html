@@ -1,0 +1,2931 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="theme-color" content="#040714" />
+  <title>Feliz Año Nuevo — Una Dedicatoria Especial</title>
+
+  <!-- Tipografía editorial cinematográfica con respaldo nativo elegante -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300;0,400;0,500;0,600;1,300;1,400&family=Plus+Jakarta+Sans:wght@300;400;500&display=swap" rel="stylesheet" />
+
+  <style>
+    :root {
+      --bg-deep: #030611;
+      --gold-light: #fff3d6;
+      --gold-warm: #f3cf8a;
+      --gold-amber: #d4a359;
+      --text-primary: rgba(248, 246, 242, 0.96);
+      --text-secondary: rgba(232, 234, 246, 0.86);
+      --glass-bg: rgba(8, 13, 28, 0.52);
+      --glass-border: rgba(243, 207, 138, 0.22);
+      --glass-border-hover: rgba(243, 207, 138, 0.48);
+      --font-display: 'Cormorant Garamond', 'Georgia', 'Times New Roman', serif;
+      --font-body: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+    }
+
+    *, *::before, *::after {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    html, body {
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background-color: var(--bg-deep);
+      color: var(--text-primary);
+      font-family: var(--font-body);
+      -webkit-font-smoothing: antialiased;
+      -moz-osx-font-smoothing: grayscale;
+      user-select: none;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    /* Lienzo WebGL principal */
+    #cinema-canvas {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100vh;
+      height: 100dvh;
+      display: block;
+      z-index: 1;
+      cursor: crosshair;
+      touch-action: manipulation;
+    }
+
+    /* Velo atmosférico suave detrás del mensaje para armonía y legibilidad perfecta */
+    .atmospheric-scrim {
+      position: fixed;
+      inset: 0;
+      z-index: 2;
+      pointer-events: none;
+      background: radial-gradient(
+        ellipse 58% 54% at 50% 48%,
+        rgba(3, 6, 18, 0.66) 0%,
+        rgba(4, 8, 22, 0.38) 50%,
+        rgba(4, 8, 22, 0.10) 78%,
+        transparent 100%
+      );
+      opacity: 0;
+      transition: opacity 2.8s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    .atmospheric-scrim.active {
+      opacity: 1;
+    }
+
+    .atmospheric-scrim.finale-soft {
+      opacity: 0.78;
+    }
+
+    /* Contenedor narrativo central con soporte de safe-area (notch y barra inferior móvil) */
+    .stage {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100vh;
+      height: 100dvh;
+      z-index: 3;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding-top: calc(clamp(1rem, 3.5vh, 3.25rem) + env(safe-area-inset-top, 0px));
+      padding-top: calc(clamp(1rem, 3.5dvh, 3.25rem) + env(safe-area-inset-top, 0px));
+      padding-right: calc(clamp(1rem, 5vw, 3rem) + env(safe-area-inset-right, 0px));
+      padding-bottom: calc(clamp(4.25rem, 10vh, 6rem) + env(safe-area-inset-bottom, 0px));
+      padding-bottom: calc(clamp(4.25rem, 10dvh, 6rem) + env(safe-area-inset-bottom, 0px));
+      padding-left: calc(clamp(1rem, 5vw, 3rem) + env(safe-area-inset-left, 0px));
+      pointer-events: none;
+    }
+
+    .narrative-wrap {
+      width: min(100%, 42rem);
+      max-height: 100%;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      text-align: center;
+      overflow-y: auto;
+      overflow-x: hidden;
+      overscroll-behavior: contain;
+      -webkit-overflow-scrolling: touch;
+      scrollbar-width: none;
+      -ms-overflow-style: none;
+      padding: 0.5rem 0.25rem;
+      transition: transform 2.4s cubic-bezier(0.19, 1, 0.22, 1);
+    }
+
+    .narrative-wrap::-webkit-scrollbar {
+      display: none;
+    }
+
+    /* Encabezado principal: Feliz Año Nuevo */
+    .hero-header {
+      margin-top: auto;
+      flex-shrink: 0;
+      max-width: 100%;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      transform: translateY(1.125rem) scale(1.04);
+      opacity: 0;
+      filter: blur(0.75rem);
+      transition:
+        opacity 2.4s cubic-bezier(0.19, 1, 0.22, 1),
+        transform 2.6s cubic-bezier(0.19, 1, 0.22, 1),
+        filter 2.4s cubic-bezier(0.19, 1, 0.22, 1);
+      will-change: opacity, transform, filter;
+    }
+
+    .hero-header.visible {
+      opacity: 1;
+      transform: translateY(0) scale(1.02);
+      filter: blur(0);
+    }
+
+    .hero-header.settled {
+      transform: translateY(0) scale(0.95);
+    }
+
+    .eyebrow-stars {
+      display: inline-flex;
+      align-items: center;
+      gap: clamp(0.5rem, 1.8vw, 0.75rem);
+      margin-bottom: clamp(0.3rem, 0.8dvh, 0.5rem);
+      opacity: 0;
+      transform: translateY(0.375rem);
+      transition: opacity 2s ease 0.4s, transform 2s ease 0.4s;
+    }
+
+    .hero-header.visible .eyebrow-stars {
+      opacity: 0.75;
+      transform: translateY(0);
+    }
+
+    .eyebrow-stars span.line {
+      width: clamp(1.25rem, 4.5vw, 1.85rem);
+      height: max(1px, 0.0625rem);
+      background: linear-gradient(90deg, transparent, var(--gold-warm), transparent);
+    }
+
+    .eyebrow-stars span.diamond {
+      width: 0.25rem;
+      height: 0.25rem;
+      background: var(--gold-light);
+      transform: rotate(45deg);
+      box-shadow: 0 0 0.5rem var(--gold-warm);
+    }
+
+    .hero-title {
+      font-family: var(--font-display);
+      font-weight: 400;
+      /* Escala fluida bidimensional (ancho y alto) para verse majestuoso en PC y proporcionado en móvil */
+      font-size: clamp(1.85rem, min(8.2vw, 6.8vh), 4.45rem);
+      font-size: clamp(1.85rem, min(8.2vw, 6.8dvh), 4.45rem);
+      line-height: 1.08;
+      letter-spacing: 0.03em;
+      text-wrap: balance;
+      background: linear-gradient(
+        135deg,
+        #fffdf7 0%,
+        #ffe9bc 32%,
+        #f2c574 58%,
+        #fff7e4 82%,
+        #ebd09a 100%
+      );
+      background-size: 200% auto;
+      -webkit-background-clip: text;
+      background-clip: text;
+      color: transparent;
+      filter: drop-shadow(0 0.25rem 1.75rem rgba(243, 198, 118, 0.24))
+              drop-shadow(0 0.125rem 0.625rem rgba(2, 4, 14, 0.85));
+      animation: titleShimmer 9s ease-in-out infinite alternate;
+      padding: 0.1em 0.15em;
+    }
+
+    @keyframes titleShimmer {
+      0% { background-position: 0% 50%; }
+      100% { background-position: 100% 50%; }
+    }
+
+    /* Filamento dorado ornamental */
+    .golden-divider {
+      position: relative;
+      width: clamp(6.5rem, 42vw, 13.25rem);
+      height: max(1px, 0.0625rem);
+      margin: clamp(0.45rem, 1.5dvh, 1.15rem) auto clamp(0.55rem, 1.8dvh, 1.35rem);
+      background: linear-gradient(
+        90deg,
+        transparent 0%,
+        rgba(243, 207, 138, 0.18) 18%,
+        rgba(255, 241, 208, 0.82) 50%,
+        rgba(243, 207, 138, 0.18) 82%,
+        transparent 100%
+      );
+      transform: scaleX(0);
+      opacity: 0;
+      transition:
+        transform 2.2s cubic-bezier(0.19, 1, 0.22, 1) 0.35s,
+        opacity 1.8s ease 0.35s;
+    }
+
+    .golden-divider::after {
+      content: '';
+      position: absolute;
+      left: 50%;
+      top: 50%;
+      width: 0.3125rem;
+      height: 0.3125rem;
+      border-radius: 50%;
+      background: #fff6df;
+      transform: translate(-50%, -50%);
+      box-shadow: 0 0 0.75rem 0.125rem rgba(255, 221, 154, 0.85);
+    }
+
+    .hero-header.visible .golden-divider {
+      transform: scaleX(1);
+      opacity: 1;
+    }
+
+    /* Contenedor de la dedicatoria con expansión suave */
+    .dedication {
+      margin-bottom: auto;
+      flex-shrink: 0;
+      display: grid;
+      grid-template-rows: 0fr;
+      opacity: 0;
+      transition:
+        grid-template-rows 2s cubic-bezier(0.22, 1, 0.36, 1),
+        opacity 1.6s ease;
+      width: 100%;
+    }
+
+    .dedication.expanded {
+      grid-template-rows: 1fr;
+      opacity: 1;
+    }
+
+    .dedication-inner {
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+      gap: clamp(0.55rem, 1.55dvh, 1.15rem);
+      padding: 0.15rem 0.25rem 0.35rem;
+      pointer-events: auto;
+      user-select: text;
+    }
+
+    .dedication-p {
+      font-family: var(--font-display);
+      font-weight: 400;
+      /* Tipografía fluida adaptada simultáneamente a ancho móvil, altura disponible y monitores grandes */
+      font-size: clamp(0.96rem, min(4.1vw, 2.35vh), 1.34rem);
+      font-size: clamp(0.96rem, min(4.1vw, 2.35dvh), 1.34rem);
+      line-height: 1.56;
+      letter-spacing: 0.012em;
+      text-wrap: pretty;
+      color: var(--text-secondary);
+      text-shadow:
+        0 0.125rem 1.125rem rgba(2, 5, 16, 0.95),
+        0 0.0625rem 0.25rem rgba(2, 5, 16, 0.9);
+      opacity: 0;
+      transform: translateY(0.875rem);
+      filter: blur(0.45rem);
+      transition:
+        opacity 2.1s cubic-bezier(0.19, 1, 0.22, 1),
+        transform 2.2s cubic-bezier(0.19, 1, 0.22, 1),
+        filter 2.1s cubic-bezier(0.19, 1, 0.22, 1);
+      will-change: opacity, transform, filter;
+    }
+
+    .dedication-p.visible {
+      opacity: 1;
+      transform: translateY(0);
+      filter: blur(0);
+    }
+
+    .dedication-p.closing-line {
+      margin-top: clamp(0.15rem, 0.65dvh, 0.55rem);
+      font-family: var(--font-display);
+      font-style: italic;
+      font-weight: 500;
+      font-size: clamp(1.08rem, min(4.65vw, 2.75vh), 1.56rem);
+      font-size: clamp(1.08rem, min(4.65vw, 2.75dvh), 1.56rem);
+      color: var(--gold-light);
+      letter-spacing: 0.02em;
+      text-wrap: balance;
+      text-shadow:
+        0 0 1.5rem rgba(243, 207, 138, 0.32),
+        0 0.125rem 0.875rem rgba(2, 5, 16, 0.95);
+    }
+
+    .heart-ember {
+      display: inline-block;
+      font-style: normal;
+      filter: drop-shadow(0 0 0.625rem rgba(255, 120, 145, 0.55));
+      animation: gentlePulse 3.2s ease-in-out infinite;
+    }
+
+    @keyframes gentlePulse {
+      0%, 100% { transform: scale(1); }
+      50% { transform: scale(1.12); }
+    }
+
+    /* Barra de controles discretos */
+    .controls-dock {
+      position: fixed;
+      bottom: calc(clamp(0.75rem, 2.4vh, 1.6rem) + env(safe-area-inset-bottom, 0px));
+      bottom: calc(clamp(0.75rem, 2.4dvh, 1.6rem) + env(safe-area-inset-bottom, 0px));
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 6;
+      max-width: calc(100vw - 1.25rem);
+      display: flex;
+      align-items: center;
+      gap: clamp(0.2rem, 1vw, 0.38rem);
+      padding: clamp(0.26rem, 0.7dvh, 0.34rem) clamp(0.36rem, 1.2vw, 0.48rem);
+      border-radius: 999rem;
+      background: var(--glass-bg);
+      border: max(1px, 0.0625rem) solid var(--glass-border);
+      backdrop-filter: blur(1rem);
+      -webkit-backdrop-filter: blur(1rem);
+      box-shadow: 0 0.625rem 2.25rem rgba(0, 0, 0, 0.48);
+      opacity: 0.76;
+      transition: opacity 0.45s ease, border-color 0.45s ease, transform 0.45s ease;
+    }
+
+    .controls-dock:hover,
+    .controls-dock:focus-within {
+      opacity: 1;
+      border-color: var(--glass-border-hover);
+    }
+
+    .ctrl-btn {
+      appearance: none;
+      border: none;
+      background: transparent;
+      color: rgba(244, 241, 234, 0.86);
+      font-family: var(--font-body);
+      font-size: clamp(0.68rem, 2.1vw, 0.75rem);
+      font-weight: 400;
+      letter-spacing: 0.035em;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 0.4em;
+      padding: 0.5em 0.9em;
+      min-height: 2.15rem;
+      border-radius: 999rem;
+      cursor: pointer;
+      transition: background 0.28s ease, color 0.28s ease, box-shadow 0.28s ease;
+      white-space: nowrap;
+    }
+
+    .ctrl-btn:hover {
+      background: rgba(243, 207, 138, 0.12);
+      color: var(--gold-light);
+    }
+
+    .ctrl-btn:focus-visible {
+      outline: max(1px, 0.0625rem) solid var(--gold-warm);
+      outline-offset: 0.125rem;
+    }
+
+    .ctrl-btn.active-audio {
+      color: var(--gold-light);
+    }
+
+    .ctrl-btn.highlight-replay {
+      background: rgba(243, 207, 138, 0.14);
+      color: var(--gold-light);
+      box-shadow: 0 0 1.125rem rgba(243, 207, 138, 0.15);
+    }
+
+    .ctrl-btn svg {
+      width: 1.12em;
+      height: 1.12em;
+      stroke: currentColor;
+      fill: none;
+      stroke-width: 1.75;
+      stroke-linecap: round;
+      stroke-linejoin: round;
+      flex-shrink: 0;
+    }
+
+    .ctrl-sep {
+      width: max(1px, 0.0625rem);
+      height: 0.9rem;
+      flex-shrink: 0;
+      background: rgba(243, 207, 138, 0.16);
+    }
+
+    /* Barras animadas del indicador de audio */
+    .eq-bars {
+      display: inline-flex;
+      align-items: flex-end;
+      gap: 0.14em;
+      height: 0.95em;
+      width: 1.05em;
+      flex-shrink: 0;
+    }
+
+    .eq-bars i {
+      display: block;
+      width: 0.16em;
+      min-width: 1.5px;
+      background: currentColor;
+      border-radius: 0.08em;
+      height: 25%;
+      transition: height 0.2s ease;
+    }
+
+    .ctrl-btn.active-audio .eq-bars i:nth-child(1) { animation: eq1 1.1s ease-in-out infinite; }
+    .ctrl-btn.active-audio .eq-bars i:nth-child(2) { animation: eq2 0.85s ease-in-out infinite 0.15s; }
+    .ctrl-btn.active-audio .eq-bars i:nth-child(3) { animation: eq1 0.95s ease-in-out infinite 0.3s; }
+
+    @keyframes eq1 {
+      0%, 100% { height: 25%; }
+      50% { height: 92%; }
+    }
+
+    @keyframes eq2 {
+      0%, 100% { height: 42%; }
+      50% { height: 100%; }
+    }
+
+    /* Línea de progreso cinematográfica ultra sutil en el borde inferior */
+    .timeline-filament {
+      position: fixed;
+      left: 0;
+      bottom: 0;
+      height: max(2px, 0.125rem);
+      width: 100%;
+      z-index: 5;
+      background: rgba(255, 255, 255, 0.03);
+      pointer-events: none;
+    }
+
+    .timeline-progress {
+      height: 100%;
+      width: 0%;
+      background: linear-gradient(90deg, rgba(139, 92, 246, 0.35), rgba(243, 207, 138, 0.78), #fff6df);
+      box-shadow: 0 0 0.625rem rgba(243, 207, 138, 0.55);
+      transition: width 0.25s linear;
+    }
+
+    /* Pantallas verticales (teléfonos y tablets en retrato): velo radial más ancho para cubrir todo el ancho del texto */
+    @media (max-aspect-ratio: 1/1) {
+      .atmospheric-scrim {
+        background: radial-gradient(
+          ellipse 90% 58% at 50% 48%,
+          rgba(3, 6, 18, 0.68) 0%,
+          rgba(4, 8, 22, 0.42) 56%,
+          rgba(4, 8, 22, 0.12) 82%,
+          transparent 100%
+        );
+      }
+    }
+
+    /* Dispositivos táctiles: áreas de toque cómodas para cualquier familiar */
+    @media (pointer: coarse) {
+      .narrative-wrap {
+        pointer-events: auto;
+      }
+      .ctrl-btn {
+        min-height: 2.35rem;
+        padding: 0.55em 0.95em;
+      }
+      .controls-dock {
+        opacity: 0.88;
+      }
+    }
+
+    /* Teléfonos pequeños en vertical */
+    @media (max-width: 36rem) {
+      .ctrl-label-hide-sm {
+        display: none;
+      }
+      .narrative-wrap {
+        width: 100%;
+      }
+    }
+
+    /* Teléfonos muy angostos (<= 360px) */
+    @media (max-width: 22.5rem) {
+      .hero-title {
+        font-size: clamp(1.65rem, 8.2vw, 2.2rem);
+      }
+      .dedication-p {
+        font-size: clamp(0.92rem, 4vw, 1.05rem);
+      }
+      .ctrl-btn {
+        padding: 0.5em 0.72em;
+      }
+    }
+
+    /* Teléfonos en horizontal (landscape) o pantallas de baja altura */
+    @media (max-height: 34rem) {
+      .stage {
+        padding-top: calc(0.6rem + env(safe-area-inset-top, 0rem));
+        padding-bottom: calc(3.4rem + env(safe-area-inset-bottom, 0rem));
+      }
+      .eyebrow-stars {
+        display: none;
+      }
+      .hero-title {
+        font-size: clamp(1.5rem, 6.2dvh, 2.3rem);
+      }
+      .golden-divider {
+        margin: 0.3rem auto 0.4rem;
+      }
+      .dedication-inner {
+        gap: 0.4rem;
+      }
+      .dedication-p {
+        font-size: clamp(0.88rem, 2.75dvh, 1.05rem);
+        line-height: 1.42;
+      }
+      .dedication-p.closing-line {
+        font-size: clamp(0.98rem, 3.1dvh, 1.18rem);
+      }
+      .controls-dock {
+        bottom: calc(0.45rem + env(safe-area-inset-bottom, 0rem));
+      }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      .hero-header, .dedication-p, .golden-divider {
+        transition-duration: 0.8s;
+      }
+    }
+  </style>
+</head>
+<body>
+  <!-- Escena audiovisual generada dinámicamente en WebGL con postprocesado HDR Bloom -->
+  <canvas id="cinema-canvas" aria-label="Cielo nocturno cinematográfico con espectáculo de fuegos artificiales"></canvas>
+
+  <!-- Velo radial sutil para proteger el contraste de la dedicatoria -->
+  <div id="scrim" class="atmospheric-scrim" aria-hidden="true"></div>
+
+  <!-- Narrativa emocional -->
+  <main class="stage">
+    <article class="narrative-wrap" aria-live="polite">
+      <header id="hero-header" class="hero-header">
+        <div class="eyebrow-stars" aria-hidden="true">
+          <span class="line"></span>
+          <span class="diamond"></span>
+          <span class="line"></span>
+        </div>
+        <h1 class="hero-title">Feliz Año Nuevo</h1>
+        <div class="golden-divider" aria-hidden="true"></div>
+      </header>
+
+      <section id="dedication" class="dedication" aria-label="Dedicatoria de Año Nuevo">
+        <div class="dedication-inner">
+          <p id="p1" class="dedication-p">
+            Gracias por ser parte de mi vida, por cada momento compartido, por las risas, las experiencias y hasta por aquellos pequeños instantes que quizás parecieron insignificantes, pero que terminaron convirtiéndose en recuerdos inolvidables.
+          </p>
+          <p id="p2" class="dedication-p">
+            No sé qué nos espera en este nuevo año, pero espero que esté lleno de nuevas oportunidades, momentos hermosos, sueños cumplidos y razones para sonreír.
+          </p>
+          <p id="p3" class="dedication-p">
+            Deseo de corazón que la vida te regale muchísima felicidad. Gracias por estar aquí y formar parte de mi historia.
+          </p>
+          <p id="p4" class="dedication-p closing-line">
+            Que este nuevo año sea extraordinario.
+          </p>
+        </div>
+      </section>
+    </article>
+  </main>
+
+  <!-- Controles discretos -->
+  <nav class="controls-dock" aria-label="Controles de la experiencia">
+    <button id="btn-sound" class="ctrl-btn active-audio" type="button" aria-pressed="true" title="Activar o desactivar sonido">
+      <span class="eq-bars" aria-hidden="true">
+        <i></i><i></i><i></i>
+      </span>
+      <span id="lbl-sound">Sonido On</span>
+    </button>
+
+    <span class="ctrl-sep" aria-hidden="true"></span>
+
+    <button id="btn-restart" class="ctrl-btn" type="button" title="Reiniciar la animación desde el principio">
+      <svg viewBox="0 0 24 24" aria-hidden="true">
+        <path d="M3 12a9 9 0 1 0 3-6.7L3 8" />
+        <path d="M3 3v5h5" />
+      </svg>
+      <span class="ctrl-label-hide-sm">Reiniciar</span>
+    </button>
+
+    <span class="ctrl-sep" aria-hidden="true"></span>
+
+    <button id="btn-replay" class="ctrl-btn" type="button" title="Reproducir nuevamente la secuencia">
+      <svg viewBox="0 0 24 24" aria-hidden="true">
+        <polygon points="6 4 20 12 6 20 6 4" fill="currentColor" stroke="none" />
+      </svg>
+      <span id="lbl-replay">Reproducir</span>
+    </button>
+  </nav>
+
+  <!-- Progreso sutil -->
+  <div class="timeline-filament" aria-hidden="true">
+    <div id="timeline-progress" class="timeline-progress"></div>
+  </div>
+
+  <script>
+    (() => {
+      'use strict';
+
+      /* ============================================================================
+         1. PALETA CROMÁTICA CINEMATOGRÁFICA (RGB Lineal / HDR Normalizado)
+         ============================================================================ */
+      const PALETTES = {
+        imperialGold: [
+          [1.00, 0.84, 0.48],
+          [1.00, 0.72, 0.34],
+          [1.00, 0.94, 0.78]
+        ],
+        sapphireGold: [
+          [0.36, 0.68, 1.00],
+          [0.22, 0.50, 0.98],
+          [1.00, 0.85, 0.52]
+        ],
+        amethystRose: [
+          [0.72, 0.46, 1.00],
+          [0.98, 0.48, 0.68],
+          [0.95, 0.88, 1.00]
+        ],
+        celestialBlue: [
+          [0.38, 0.72, 1.00],
+          [0.75, 0.90, 1.00],
+          [0.96, 0.98, 1.00]
+        ],
+        velvetRose: [
+          [1.00, 0.50, 0.66],
+          [1.00, 0.76, 0.84],
+          [1.00, 0.86, 0.56]
+        ],
+        royalViolet: [
+          [0.64, 0.42, 1.00],
+          [0.44, 0.58, 1.00],
+          [1.00, 0.92, 0.76]
+        ],
+        pearlGold: [
+          [0.98, 0.98, 1.00],
+          [1.00, 0.86, 0.55],
+          [0.76, 0.86, 1.00]
+        ]
+      };
+
+      const clamp = (v, lo, hi) => (v < lo ? lo : v > hi ? hi : v);
+      const lerp = (a, b, t) => a + (b - a) * t;
+      const smoothstep = (e0, e1, x) => {
+        const t = clamp((x - e0) / (e1 - e0), 0, 1);
+        return t * t * (3 - 2 * t);
+      };
+      const rand = (min, max) => min + Math.random() * (max - min);
+      const pick = (arr) => arr[(Math.random() * arr.length) | 0];
+
+      /* ============================================================================
+         2. MOTOR DE AUDIO CINEMATOGRÁFICO (Web Audio API Procedural + Espacial)
+         ============================================================================ */
+      class CinematicAudioEngine {
+        constructor() {
+          this.ctx = null;
+          this.enabled = false;
+          this.initialized = false;
+          this.masterGain = null;
+          this.musicBus = null;
+          this.sfxBus = null;
+          this.reverbNode = null;
+          this.padNodes = null;
+          this.padFilter = null;
+          this.padGain = null;
+          this.lastStepIndex = -1;
+        }
+
+        init() {
+          if (this.initialized) return;
+          const AudioCtx = window.AudioContext || window.webkitAudioContext;
+          if (!AudioCtx) return;
+
+          this.ctx = new AudioCtx();
+
+          // Compresor maestro suave para evitar saturación en el gran final
+          const comp = this.ctx.createDynamicsCompressor();
+          comp.threshold.value = -14;
+          comp.knee.value = 18;
+          comp.ratio.value = 3.5;
+          comp.attack.value = 0.015;
+          comp.release.value = 0.35;
+
+          this.masterGain = this.ctx.createGain();
+          this.masterGain.gain.value = 0.0001;
+
+          this.musicBus = this.ctx.createGain();
+          this.musicBus.gain.value = 0.78;
+
+          this.sfxBus = this.ctx.createGain();
+          this.sfxBus.gain.value = 0.52;
+
+          // Reverberación estereofónica de sala nocturna generada proceduralmente
+          this.reverbNode = this.ctx.createConvolver();
+          this.reverbNode.buffer = this._createHallImpulse(3.4, 2.3);
+
+          const reverbFilter = this.ctx.createBiquadFilter();
+          reverbFilter.type = 'lowpass';
+          reverbFilter.frequency.value = 2700;
+
+          const reverbWet = this.ctx.createGain();
+          reverbWet.gain.value = 0.52;
+
+          this.musicBus.connect(comp);
+          this.musicBus.connect(reverbFilter);
+          this.sfxBus.connect(comp);
+          this.sfxBus.connect(reverbFilter);
+
+          reverbFilter.connect(this.reverbNode);
+          this.reverbNode.connect(reverbWet);
+          reverbWet.connect(comp);
+
+          comp.connect(this.masterGain);
+          this.masterGain.connect(this.ctx.destination);
+
+          this._startWarmAmbientPad();
+          this.initialized = true;
+        }
+
+        _createHallImpulse(duration, decay) {
+          const rate = this.ctx.sampleRate;
+          const length = Math.floor(rate * duration);
+          const impulse = this.ctx.createBuffer(2, length, rate);
+          for (let ch = 0; ch < 2; ch++) {
+            const data = impulse.getChannelData(ch);
+            for (let i = 0; i < length; i++) {
+              const t = i / length;
+              const env = Math.pow(1 - t, decay) * (1 - Math.exp(-i / (rate * 0.025)));
+              data[i] = (Math.random() * 2 - 1) * env * 0.55;
+            }
+          }
+          return impulse;
+        }
+
+        _startWarmAmbientPad() {
+          // Colchón armónico suave en Db Mayor (Db2 + Ab2 + F3) que respira con la historia
+          const freqs = [69.296, 103.826, 138.591, 174.614];
+          this.padFilter = this.ctx.createBiquadFilter();
+          this.padFilter.type = 'lowpass';
+          this.padFilter.frequency.value = 240;
+          this.padFilter.Q.value = 0.6;
+
+          this.padGain = this.ctx.createGain();
+          this.padGain.gain.value = 0.045;
+
+          this.padNodes = freqs.map((f, idx) => {
+            const osc = this.ctx.createOscillator();
+            osc.type = idx < 2 ? 'sine' : 'triangle';
+            osc.frequency.value = f;
+            osc.detune.value = (idx - 1.5) * 5;
+            const g = this.ctx.createGain();
+            g.gain.value = idx === 0 ? 0.36 : 0.20;
+            osc.connect(g);
+            g.connect(this.padFilter);
+            osc.start();
+            return osc;
+          });
+
+          this.padFilter.connect(this.padGain);
+          this.padGain.connect(this.musicBus);
+        }
+
+        toggle(forceState) {
+          if (!this.initialized) this.init();
+          if (!this.ctx) return false;
+
+          const next = typeof forceState === 'boolean' ? forceState : !this.enabled;
+          this.enabled = next;
+
+          if (this.ctx.state === 'suspended' && this.enabled) {
+            this.ctx.resume();
+          }
+
+          const now = this.ctx.currentTime;
+          this.masterGain.gain.cancelScheduledValues(now);
+          this.masterGain.gain.setValueAtTime(Math.max(0.0001, this.masterGain.gain.value), now);
+          if (this.enabled) {
+            this.masterGain.gain.exponentialRampToValueAtTime(0.88, now + 0.9);
+          } else {
+            this.masterGain.gain.exponentialRampToValueAtTime(0.0001, now + 0.45);
+          }
+          return this.enabled;
+        }
+
+        resetTimeline() {
+          this.lastStepIndex = -1;
+        }
+
+        // Nota de piano de fieltro íntimo y cinematográfico
+        playFeltPiano(midi, velocity = 0.5, duration = 3.2, delaySec = 0) {
+          if (!this.enabled || !this.ctx) return;
+          const now = this.ctx.currentTime + delaySec;
+          const freq = 440 * Math.pow(2, (midi - 69) / 12);
+
+          const noteGain = this.ctx.createGain();
+          const filter = this.ctx.createBiquadFilter();
+          filter.type = 'lowpass';
+          filter.frequency.setValueAtTime(Math.min(2600, freq * 5.2 * (0.55 + velocity)), now);
+          filter.frequency.exponentialRampToValueAtTime(Math.max(240, freq * 1.35), now + 0.42);
+
+          const oscMain = this.ctx.createOscillator();
+          oscMain.type = 'triangle';
+          oscMain.frequency.setValueAtTime(freq, now);
+
+          const oscWarm = this.ctx.createOscillator();
+          oscWarm.type = 'sine';
+          oscWarm.frequency.setValueAtTime(freq, now);
+          oscWarm.detune.setValueAtTime(3.5, now);
+
+          const oscHarm = this.ctx.createOscillator();
+          oscHarm.type = 'sine';
+          oscHarm.frequency.setValueAtTime(freq * 2, now);
+
+          const harmGain = this.ctx.createGain();
+          harmGain.gain.setValueAtTime(0.11 * velocity, now);
+          harmGain.gain.exponentialRampToValueAtTime(0.001, now + 0.32);
+
+          const amp = 0.14 * velocity;
+          noteGain.gain.setValueAtTime(0.0001, now);
+          noteGain.gain.linearRampToValueAtTime(amp, now + 0.022);
+          noteGain.gain.exponentialRampToValueAtTime(amp * 0.45, now + 0.48);
+          noteGain.gain.exponentialRampToValueAtTime(0.0001, now + duration);
+
+          oscMain.connect(filter);
+          oscWarm.connect(filter);
+          oscHarm.connect(harmGain);
+          harmGain.connect(filter);
+
+          filter.connect(noteGain);
+          noteGain.connect(this.musicBus);
+
+          oscMain.start(now);
+          oscWarm.start(now);
+          oscHarm.start(now);
+
+          const stopAt = now + duration + 0.08;
+          oscMain.stop(stopAt);
+          oscWarm.stop(stopAt);
+          oscHarm.stop(stopAt);
+        }
+
+        // Cuerdas orquestales cálidas con ataque lento de arco
+        playWarmStrings(midiNotes, velocity = 0.35, duration = 4.6) {
+          if (!this.enabled || !this.ctx) return;
+          const now = this.ctx.currentTime;
+
+          const bus = this.ctx.createGain();
+          const lp = this.ctx.createBiquadFilter();
+          lp.type = 'lowpass';
+          lp.frequency.setValueAtTime(320, now);
+          lp.frequency.linearRampToValueAtTime(980 * (0.5 + velocity * 0.7), now + duration * 0.45);
+          lp.frequency.linearRampToValueAtTime(360, now + duration);
+
+          const peak = 0.065 * velocity;
+          bus.gain.setValueAtTime(0.0001, now);
+          bus.gain.linearRampToValueAtTime(peak, now + Math.min(1.5, duration * 0.38));
+          bus.gain.setValueAtTime(peak * 0.9, now + duration * 0.62);
+          bus.gain.exponentialRampToValueAtTime(0.0001, now + duration + 0.4);
+
+          lp.connect(bus);
+          bus.connect(this.musicBus);
+
+          midiNotes.forEach((midi) => {
+            const freq = 440 * Math.pow(2, (midi - 69) / 12);
+            [-6, 6].forEach((det) => {
+              const osc = this.ctx.createOscillator();
+              osc.type = 'sawtooth';
+              osc.frequency.setValueAtTime(freq, now);
+              osc.detune.setValueAtTime(det, now);
+              osc.connect(lp);
+              osc.start(now);
+              osc.stop(now + duration + 0.5);
+            });
+          });
+        }
+
+        // Celesta cristalina para momentos dorados y revelación
+        playCelesta(midi, velocity = 0.3, delaySec = 0) {
+          if (!this.enabled || !this.ctx) return;
+          const now = this.ctx.currentTime + delaySec;
+          const freq = 440 * Math.pow(2, (midi - 69) / 12);
+
+          const g = this.ctx.createGain();
+          const osc1 = this.ctx.createOscillator();
+          const osc2 = this.ctx.createOscillator();
+          osc1.type = 'sine';
+          osc2.type = 'sine';
+          osc1.frequency.setValueAtTime(freq, now);
+          osc2.frequency.setValueAtTime(freq * 2.756, now);
+
+          const g2 = this.ctx.createGain();
+          g2.gain.setValueAtTime(0.04 * velocity, now);
+          g2.gain.exponentialRampToValueAtTime(0.0001, now + 0.14);
+
+          g.gain.setValueAtTime(0.0001, now);
+          g.gain.linearRampToValueAtTime(0.075 * velocity, now + 0.008);
+          g.gain.exponentialRampToValueAtTime(0.0001, now + 2.1);
+
+          osc1.connect(g);
+          osc2.connect(g2);
+          g2.connect(g);
+          g.connect(this.musicBus);
+
+          osc1.start(now);
+          osc2.start(now);
+          osc1.stop(now + 2.2);
+          osc2.stop(now + 0.25);
+        }
+
+        // Efecto espacial sutil de lanzamiento
+        playLaunchWhoosh(panX = 0, scale = 1) {
+          if (!this.enabled || !this.ctx) return;
+          const now = this.ctx.currentTime;
+          const dur = 0.42;
+          const bufSize = Math.floor(this.ctx.sampleRate * dur);
+          const buf = this.ctx.createBuffer(1, bufSize, this.ctx.sampleRate);
+          const data = buf.getChannelData(0);
+          for (let i = 0; i < bufSize; i++) {
+            data[i] = (Math.random() * 2 - 1) * Math.sin((i / bufSize) * Math.PI);
+          }
+
+          const src = this.ctx.createBufferSource();
+          src.buffer = buf;
+
+          const bp = this.ctx.createBiquadFilter();
+          bp.type = 'bandpass';
+          bp.Q.value = 2.2;
+          bp.frequency.setValueAtTime(320, now);
+          bp.frequency.exponentialRampToValueAtTime(1150, now + dur);
+
+          const g = this.ctx.createGain();
+          g.gain.setValueAtTime(0.018 * scale, now);
+          g.gain.exponentialRampToValueAtTime(0.0001, now + dur);
+
+          src.connect(bp);
+          bp.connect(g);
+          this._connectPanned(g, panX);
+
+          src.start(now);
+        }
+
+        // Explosión cinematográfica lejana y noble (grave cálido + destello cristalino)
+        playExplosion(panX = 0, scale = 1, depth = 1, hasCrackle = false) {
+          if (!this.enabled || !this.ctx) return;
+          // Retardo natural por distancia acústica
+          const acousticDelay = clamp((1.15 - depth) * 0.22, 0.02, 0.24);
+          const now = this.ctx.currentTime + acousticDelay;
+          const vol = clamp(scale * depth, 0.25, 1.35);
+
+          // 1. Sub-grave cinematográfico cálido
+          const subOsc = this.ctx.createOscillator();
+          subOsc.type = 'sine';
+          subOsc.frequency.setValueAtTime(76 / Math.sqrt(Math.max(0.6, scale)), now);
+          subOsc.frequency.exponentialRampToValueAtTime(26, now + 0.52);
+
+          const subGain = this.ctx.createGain();
+          subGain.gain.setValueAtTime(0.0001, now);
+          subGain.gain.linearRampToValueAtTime(0.16 * vol, now + 0.018);
+          subGain.gain.exponentialRampToValueAtTime(0.0001, now + 0.65);
+
+          subOsc.connect(subGain);
+          this._connectPanned(subGain, panX);
+          subOsc.start(now);
+          subOsc.stop(now + 0.7);
+
+          // 2. Soplo atmosférico filtrado
+          const dur = 0.75;
+          const len = Math.floor(this.ctx.sampleRate * dur);
+          const noiseBuf = this.ctx.createBuffer(1, len, this.ctx.sampleRate);
+          const ch = noiseBuf.getChannelData(0);
+          for (let i = 0; i < len; i++) {
+            const t = i / len;
+            let sample = (Math.random() * 2 - 1) * Math.pow(1 - t, 2.2);
+            if (hasCrackle && t > 0.18 && Math.random() < 0.018) {
+              sample += (Math.random() * 2 - 1) * 1.9 * (1 - t);
+            }
+            ch[i] = sample;
+          }
+
+          const noiseSrc = this.ctx.createBufferSource();
+          noiseSrc.buffer = noiseBuf;
+
+          const lp = this.ctx.createBiquadFilter();
+          lp.type = 'lowpass';
+          lp.frequency.setValueAtTime(hasCrackle ? 2400 : 1100, now);
+          lp.frequency.exponentialRampToValueAtTime(190, now + dur);
+
+          const nGain = this.ctx.createGain();
+          nGain.gain.setValueAtTime(0.075 * vol, now);
+          nGain.gain.exponentialRampToValueAtTime(0.0001, now + dur);
+
+          noiseSrc.connect(lp);
+          lp.connect(nGain);
+          this._connectPanned(nGain, panX);
+          noiseSrc.start(now);
+        }
+
+        _connectPanned(node, panX) {
+          if (this.ctx.createStereoPanner) {
+            const panner = this.ctx.createStereoPanner();
+            panner.pan.value = clamp(panX, -0.85, 0.85);
+            node.connect(panner);
+            panner.connect(this.sfxBus);
+          } else {
+            node.connect(this.sfxBus);
+          }
+        }
+
+        // Partitura emotiva sincronizada con los 5 actos de la experiencia
+        updateScore(storyTime) {
+          if (!this.initialized || !this.ctx) return;
+
+          // Modulación orgánica del pad ambiental según el acto narrativo
+          if (this.padFilter && this.padGain) {
+            let cutoff = 230;
+            let padVol = 0.045;
+            if (storyTime < 5.5) {
+              cutoff = lerp(180, 265, storyTime / 5.5);
+              padVol = lerp(0.02, 0.052, storyTime / 5.5);
+            } else if (storyTime < 15.0) {
+              cutoff = 315;
+              padVol = 0.060;
+            } else if (storyTime < 24.5) {
+              cutoff = 580;
+              padVol = 0.088;
+            } else if (storyTime < 55.0) {
+              cutoff = 415;
+              padVol = 0.072;
+            } else if (storyTime < 75.0) {
+              cutoff = 740;
+              padVol = 0.098;
+            } else {
+              cutoff = 350;
+              padVol = 0.062;
+            }
+            this.padFilter.frequency.setTargetAtTime(cutoff, this.ctx.currentTime, 0.8);
+            this.padGain.gain.setTargetAtTime(padVol, this.ctx.currentTime, 0.8);
+          }
+
+          if (!this.enabled) return;
+
+          // Pulso musical cada 2.0 segundos sincronizado con los 5 actos
+          const stepDur = 2.0;
+          const step = Math.floor(storyTime / stepDur);
+          if (step === this.lastStepIndex) return;
+          this.lastStepIndex = step;
+
+          // Progresión en Db Mayor: Db(61), Eb(63), F(65), Gb(66), Ab(68), Bb(70), C(72), Db5(73), F5(77), Ab5(80)
+          const phrases = [
+            // Acto 1: Introducción íntima (0s - 6s)
+            { p: [68], v: 0.34 },
+            { p: [65], v: 0.33 },
+            { p: [61, 73], v: 0.37 },
+
+            // Acto 2: Expectativa (6s - 14s)
+            { p: [49, 61, 65, 73], v: 0.42 },
+            { p: [48, 60, 68, 75], v: 0.42 },
+            { p: [46, 58, 65, 73], v: 0.45, s: [58, 65, 70] },
+            { p: [42, 54, 66, 73], v: 0.46 },
+
+            // Acto 3: Revelación "Feliz Año Nuevo" (14s - 24s)
+            { p: [44, 56, 68, 75], v: 0.52 },
+            { p: [37, 49, 65, 73, 80], v: 0.68, s: [61, 65, 68, 73], c: [85, 89] },
+            { p: [42, 54, 66, 77], v: 0.58, c: [87] },
+            { p: [44, 56, 68, 75], v: 0.56 },
+            { p: [49, 61, 68, 73], v: 0.53, s: [61, 68, 73] },
+
+            // Acto 4: Momento Emocional — Dedicatoria (24s - 54s)
+            { p: [46, 58, 65, 73], v: 0.46, s: [58, 65, 70] },
+            { p: [46, 61, 70], v: 0.42 },
+            { p: [42, 54, 66, 73], v: 0.46, s: [54, 61, 66] },
+            { p: [44, 56, 68, 72], v: 0.44 },
+            { p: [49, 61, 65, 73], v: 0.48, s: [61, 65, 68] },
+            { p: [41, 53, 65, 77], v: 0.46 },
+            { p: [46, 58, 68, 73], v: 0.48, s: [58, 65, 73] },
+            { p: [39, 51, 66, 73], v: 0.46 },
+            { p: [42, 54, 66, 77], v: 0.50, s: [54, 66, 70] },
+            { p: [44, 56, 68, 75], v: 0.50 },
+            { p: [46, 58, 65, 73], v: 0.48, s: [58, 65, 70] },
+            { p: [42, 54, 66, 73], v: 0.50, c: [85] },
+            { p: [39, 51, 63, 70], v: 0.50 },
+            { p: [44, 56, 66, 75], v: 0.54, s: [56, 63, 68] },
+            { p: [49, 61, 68, 77], v: 0.56, c: [85, 89] },
+
+            // Acto 5: Gran Final Cinematográfico (54s - 74s)
+            { p: [42, 54, 66, 73, 78], v: 0.68, s: [54, 66, 70, 73], c: [85, 90] },
+            { p: [44, 56, 68, 75, 80], v: 0.70, c: [87, 92] },
+            { p: [41, 53, 65, 73, 77], v: 0.68, s: [53, 65, 68, 77] },
+            { p: [46, 58, 65, 73, 82], v: 0.70, c: [85, 89] },
+            { p: [39, 51, 66, 73, 78], v: 0.72, s: [54, 63, 70, 75] },
+            { p: [44, 56, 68, 75, 80], v: 0.74, c: [87, 92] },
+            { p: [37, 49, 61, 68, 77, 85], v: 0.78, s: [61, 65, 68, 73, 77], c: [85, 89, 97] },
+            { p: [49, 61, 65, 73, 80], v: 0.62, c: [92] },
+            { p: [42, 54, 66, 73], v: 0.52, s: [61, 66, 73] },
+            { p: [37, 49, 61, 68, 73], v: 0.48, c: [85] }
+          ];
+
+          // Después del gran final, bucle nocturno sereno y contemplativo
+          let entry;
+          if (step < phrases.length) {
+            entry = phrases[step];
+          } else {
+            const loop = [
+              { p: [49, 61, 68, 73], v: 0.38, s: [61, 65, 68] },
+              { p: [42, 54, 66, 73], v: 0.36 },
+              { p: [46, 58, 65, 70], v: 0.36, c: [85] },
+              { p: [44, 56, 66, 72], v: 0.35 }
+            ];
+            entry = loop[(step - phrases.length) % loop.length];
+          }
+
+          if (entry.p) {
+            entry.p.forEach((midi, idx) => {
+              const arpDelay = idx * 0.14 + Math.random() * 0.025;
+              this.playFeltPiano(midi, entry.v * (idx === entry.p.length - 1 ? 1.06 : 0.86), 3.6, arpDelay);
+            });
+          }
+          if (entry.s) {
+            this.playWarmStrings(entry.s, entry.v * 0.78, 4.3);
+          }
+          if (entry.c) {
+            entry.c.forEach((midi, idx) => {
+              this.playCelesta(midi, entry.v * 0.65, 0.35 + idx * 0.32);
+            });
+          }
+        }
+      }
+
+      /* ============================================================================
+         3. MOTOR GRÁFICO WEBGL HDR + ILUMINACIÓN VOLUMÉTRICA + BLOOM MULTIPASO
+         ============================================================================ */
+      const VS_FULLSCREEN = `
+        precision highp float;
+        attribute vec2 aPos;
+        varying vec2 vUv;
+        void main() {
+          vUv = aPos * 0.5 + 0.5;
+          gl_Position = vec4(aPos, 0.0, 1.0);
+        }
+      `;
+
+      // Shader de Atmósfera Nocturna: Cielo evolutivo, estrellas, haces volumétricos, neblina, luces dinámicas y bahía con reflejos
+      const FS_ENVIRONMENT = `
+        precision highp float;
+        varying vec2 vUv;
+
+        uniform vec2 uResolution;
+        uniform float uTime;
+        uniform float uIntroFade;
+        uniform float uStoryMood;
+        uniform vec2 uParallax;
+        uniform vec4 uLights[8];       // xy: uv pos, z: radius, w: intensity
+        uniform vec3 uLightColors[8];  // rgb
+
+        float hash21(vec2 p) {
+          p = fract(p * vec2(234.34, 435.345));
+          p += dot(p, p + 34.23);
+          return fract(p.x * p.y);
+        }
+
+        float noise(vec2 p) {
+          vec2 i = floor(p);
+          vec2 f = fract(p);
+          vec2 u = f * f * (3.0 - 2.0 * f);
+          float a = hash21(i);
+          float b = hash21(i + vec2(1.0, 0.0));
+          float c = hash21(i + vec2(0.0, 1.0));
+          float d = hash21(i + vec2(1.0, 1.0));
+          return mix(mix(a, b, u.x), mix(c, d, u.x), u.y);
+        }
+
+        float fbm(vec2 p) {
+          float v = 0.0;
+          float a = 0.5;
+          mat2 rot = mat2(0.80, 0.60, -0.60, 0.80);
+          for (int i = 0; i < 4; i++) {
+            v += a * noise(p);
+            p = rot * p * 2.03 + vec2(17.1, 31.7);
+            a *= 0.5;
+          }
+          return v;
+        }
+
+        float starLayer(vec2 uv, float scale, float seed, float time) {
+          vec2 gv = fract(uv * scale) - 0.5;
+          vec2 id = floor(uv * scale) + seed;
+          float n = hash21(id);
+          if (n < 0.86) return 0.0;
+          vec2 offset = (vec2(hash21(id + 1.3), hash21(id + 7.9)) - 0.5) * 0.68;
+          float d = length(gv - offset);
+          float twinkle = 0.65 + 0.35 * sin(time * (1.2 + fract(n * 31.7) * 2.6) + n * 62.8);
+          float size = mix(0.018, 0.048, fract(n * 19.3));
+          float star = smoothstep(size, 0.0, d) * twinkle;
+          return star * smoothstep(0.86, 0.995, n);
+        }
+
+        // Silueta lejana en dos planos para profundidad cinematográfica
+        float ridgeFar(float x) {
+          return 0.128
+            + 0.022 * sin(x * 3.2 + 0.6) * sin(x * 1.4 + 1.2)
+            + 0.010 * sin(x * 8.5 + 2.1)
+            + 0.004 * sin(x * 19.0);
+        }
+
+        float ridgeNear(float x) {
+          return 0.120
+            + 0.016 * sin(x * 4.5 + 2.7) * cos(x * 1.8 - 0.4)
+            + 0.006 * sin(x * 12.2 + 0.9);
+        }
+
+        vec3 computeSky(vec2 uv, float aspect) {
+          // Gradiente nocturno profundo: negro azulado -> azul marino -> sutiles matices violetas
+          vec3 zenith = mix(vec3(0.007, 0.012, 0.032), vec3(0.012, 0.018, 0.052), uStoryMood);
+          vec3 midSky = mix(vec3(0.016, 0.032, 0.082), vec3(0.034, 0.038, 0.108), uStoryMood);
+          vec3 violetTint = vec3(0.068, 0.038, 0.118);
+          vec3 horizon = mix(vec3(0.028, 0.048, 0.110), vec3(0.072, 0.052, 0.132), uStoryMood);
+
+          float h = clamp((uv.y - 0.11) / 0.89, 0.0, 1.0);
+          vec3 col = mix(horizon, midSky, smoothstep(0.0, 0.48, h));
+          col = mix(col, zenith, smoothstep(0.42, 1.0, h));
+
+          // Matiz violeta delicado en nubes altas laterales
+          float violetZone = exp(-pow((h - 0.26) * 3.1, 2.0)) * (0.45 + 0.55 * sin(uv.x * 3.14159));
+          col += violetTint * violetZone * (0.34 + 0.38 * uStoryMood);
+
+          // Resplandor cálido lejano en el horizonte conforme avanza la celebración
+          float warmHorizon = exp(-max(0.0, h) * 8.5) * (0.20 + 0.45 * uStoryMood);
+          col += vec3(0.11, 0.065, 0.045) * warmHorizon;
+
+          // Estrellas sutiles con paralaje
+          vec2 starUv = vec2(uv.x * aspect, uv.y) + uParallax * 0.012;
+          float stars = 0.0;
+          stars += starLayer(starUv, 18.0, 11.0, uTime) * 0.95;
+          stars += starLayer(starUv, 34.0, 47.0, uTime * 0.9) * 0.55;
+          stars += starLayer(starUv, 62.0, 93.0, uTime * 0.75) * 0.28;
+          float starFade = smoothstep(0.16, 0.52, uv.y);
+          col += vec3(0.84, 0.90, 1.0) * stars * starFade * (0.35 + 0.65 * uIntroFade);
+
+          // Neblina atmosférica muy sutil en movimiento
+          vec2 mistUv = vec2(uv.x * aspect * 1.35 + uTime * 0.008, uv.y * 2.6 - uTime * 0.003);
+          float mist = fbm(mistUv + uParallax * 0.03);
+          float mistMask = exp(-max(0.0, uv.y - 0.10) * 3.6) * smoothstep(0.06, 0.22, uv.y);
+          col += mix(vec3(0.03, 0.055, 0.12), vec3(0.075, 0.055, 0.135), mist) * mist * mistMask * 0.52;
+
+          // Haces de luz volumétricos nocturnos que interactúan con la neblina
+          vec2 beamOrigin1 = vec2(0.18 + uParallax.x * 0.02, -0.05);
+          vec2 beamOrigin2 = vec2(0.82 + uParallax.x * 0.02, -0.05);
+          vec2 d1 = vec2((uv.x - beamOrigin1.x) * aspect, uv.y - beamOrigin1.y);
+          vec2 d2 = vec2((uv.x - beamOrigin2.x) * aspect, uv.y - beamOrigin2.y);
+
+          float ang1 = atan(d1.x, d1.y) - (0.24 + 0.11 * sin(uTime * 0.17));
+          float ang2 = atan(d2.x, d2.y) - (-0.22 + 0.11 * cos(uTime * 0.14 + 1.1));
+          float beam1 = exp(-ang1 * ang1 * 38.0) * exp(-length(d1) * 1.35);
+          float beam2 = exp(-ang2 * ang2 * 42.0) * exp(-length(d2) * 1.35);
+          float volumetricMedium = 0.55 + 0.65 * mist;
+
+          vec3 beamCol1 = mix(vec3(0.09, 0.16, 0.34), vec3(0.18, 0.14, 0.32), uStoryMood);
+          vec3 beamCol2 = mix(vec3(0.12, 0.11, 0.28), vec3(0.24, 0.18, 0.14), uStoryMood);
+          col += (beamCol1 * beam1 + beamCol2 * beam2) * volumetricMedium * 0.42 * uIntroFade;
+
+          // Iluminación ambiental y dispersión volumétrica provocada por cada fuego artificial activo
+          for (int i = 0; i < 8; i++) {
+            vec4 L = uLights[i];
+            if (L.w > 0.001) {
+              vec2 diff = vec2((uv.x - L.x) * aspect, uv.y - L.y);
+              float dist = length(diff);
+              float normD = dist / max(0.08, L.z);
+              float scatter = exp(-normD * 2.1) * (0.62 + 0.58 * mist);
+              float wideAmb = exp(-normD * 0.75) * 0.22;
+              // Haces radiales sutiles a través de la neblina alrededor de grandes explosiones
+              float rayNoise = 0.82 + 0.18 * sin(atan(diff.y, diff.x) * 9.0 + mist * 5.0);
+              col += uLightColors[i] * L.w * (scatter * rayNoise + wideAmb) * 0.52;
+            }
+          }
+
+          return col * (0.18 + 0.82 * uIntroFade);
+        }
+
+        void main() {
+          float aspect = uResolution.x / max(1.0, uResolution.y);
+          vec2 uv = vUv;
+          float waterLine = 0.118;
+
+          vec3 color;
+
+          if (uv.y >= waterLine) {
+            color = computeSky(uv, aspect);
+
+            // Capas de horizonte lejano con neblina entre planos
+            float xCoord = uv.x * aspect + uParallax.x * 0.018;
+            float rFar = ridgeFar(xCoord);
+            float rNear = ridgeNear(xCoord + uParallax.x * 0.012);
+
+            if (uv.y < rFar) {
+              vec3 farCol = mix(vec3(0.012, 0.020, 0.048), vec3(0.024, 0.024, 0.062), uStoryMood) * uIntroFade;
+              color = mix(color, farCol, smoothstep(rFar, rFar - 0.003, uv.y) * 0.82);
+            }
+
+            if (uv.y < rNear) {
+              vec3 nearCol = vec3(0.005, 0.008, 0.020) * uIntroFade;
+              // Pequeñas luces cálidas muy distantes en la costa
+              float citySeed = floor((xCoord + 10.0) * 190.0);
+              float spark = hash21(vec2(citySeed, 4.2));
+              float shoreBand = exp(-pow((uv.y - waterLine - 0.0035) * 420.0, 2.0));
+              if (spark > 0.945) {
+                float tw = 0.7 + 0.3 * sin(uTime * 2.5 + spark * 90.0);
+                vec3 lamp = mix(vec3(1.0, 0.74, 0.42), vec3(0.65, 0.82, 1.0), fract(spark * 13.7));
+                nearCol += lamp * shoreBand * tw * 0.38 * uIntroFade;
+              }
+              color = mix(color, nearCol, smoothstep(rNear, rNear - 0.0025, uv.y));
+            }
+          } else {
+            // Bahía nocturna en calma: reflejo especular del cielo y los fuegos artificiales
+            float depth = clamp((waterLine - uv.y) / waterLine, 0.0, 1.0);
+            float waveFreq = mix(190.0, 42.0, pow(depth, 0.55));
+            float ripple1 = sin(uv.y * waveFreq + uTime * 1.6 + uv.x * 18.0);
+            float ripple2 = cos(uv.y * (waveFreq * 0.63) - uTime * 1.15 + uv.x * 31.0);
+            float wave = (ripple1 + ripple2) * 0.5;
+
+            vec2 reflUv = vec2(
+              clamp(uv.x + wave * 0.0055 * (0.25 + depth), 0.002, 0.998),
+              clamp(waterLine + (waterLine - uv.y) * 1.35 + wave * 0.008, waterLine + 0.005, 0.98)
+            );
+
+            vec3 skyRefl = computeSky(reflUv, aspect);
+            float fresnel = mix(0.62, 0.22, pow(depth, 0.65));
+            color = skyRefl * fresnel + vec3(0.004, 0.008, 0.022) * uIntroFade;
+
+            // Columnas luminosas de reflejo de cada explosión sobre las ondas del agua
+            for (int i = 0; i < 8; i++) {
+              vec4 L = uLights[i];
+              if (L.w > 0.001 && L.y > waterLine) {
+                float dx = abs((uv.x - L.x + wave * 0.009 * (0.35 + depth)) * aspect);
+                float spread = mix(0.010, 0.075, depth) + L.z * 0.08;
+                float colStreak = exp(-pow(dx / spread, 2.0));
+                float vFade = exp(-abs(L.y - waterLine) * 1.35) * (1.0 - depth * 0.35);
+                float shimmer = 0.62 + 0.38 * sin(uv.y * 280.0 + uTime * 4.5 + float(i) * 2.3);
+                color += uLightColors[i] * L.w * colStreak * vFade * shimmer * 0.68;
+              }
+            }
+
+            // Bruma sutil en la línea de contacto del horizonte
+            float seam = exp(-abs(uv.y - waterLine) * 240.0);
+            color += vec3(0.02, 0.035, 0.075) * seam * 0.45 * uIntroFade;
+          }
+
+          gl_FragColor = vec4(max(color, vec3(0.0)), 1.0);
+        }
+      `;
+
+      // Vertex shader de partículas orientadas por velocidad en espacio de píxeles reales (motion-blur cinematográfico 35mm)
+      const VS_PARTICLES = `
+        precision highp float;
+        attribute vec2 aCorner;
+        attribute vec2 aPos;      // Posición normalizada (0..1, 0..1)
+        attribute vec2 aVel;      // Velocidad en UV/seg
+        attribute vec4 aColor;    // RGB HDR + Alpha
+        attribute vec3 aParams;   // x: radio en px, y: tipo visual, z: obturación motion-blur / proporción flare
+
+        uniform vec2 uResolution;
+
+        varying vec2 vLocal;
+        varying vec4 vColor;
+        varying float vType;
+
+        void main() {
+          vLocal = aCorner;
+          vColor = aColor;
+          vType = aParams.y;
+
+          float sizePx = aParams.x;
+          vec2 velPx = aVel * uResolution;
+          float speedPx = length(velPx);
+          vec2 dir = speedPx > 0.01 ? (velPx / speedPx) : vec2(0.0, 1.0);
+          vec2 perp = vec2(-dir.y, dir.x);
+
+          vec2 pixelOffset;
+          if (vType > 1.5 && vType < 2.5) {
+            // Tipo 2: Destello anamórfico cinematográfico horizontal + halo
+            pixelOffset = vec2(aCorner.x * sizePx * aParams.z, aCorner.y * sizePx);
+          } else {
+            float tailLen = sizePx + min(sizePx * 7.5, speedPx * aParams.z);
+            pixelOffset = dir * (aCorner.y * tailLen) + perp * (aCorner.x * sizePx);
+          }
+
+          vec2 clipPos = (aPos * 2.0 - 1.0) + (pixelOffset / uResolution) * 2.0;
+          gl_Position = vec4(clipPos, 0.0, 1.0);
+        }
+      `;
+
+      const FS_PARTICLES = `
+        precision highp float;
+        varying vec2 vLocal;
+        varying vec4 vColor;
+        varying float vType;
+
+        void main() {
+          float r2 = dot(vLocal, vLocal);
+          if (r2 > 1.0) discard;
+          float r = sqrt(r2);
+
+          vec3 col = vColor.rgb;
+          float alpha = vColor.a;
+
+          if (vType < 0.5) {
+            // Tipo 0: Estrella incandescente / estela luminosa HDR
+            float core = exp(-r * r * 14.0);
+            float glow = pow(max(0.0, 1.0 - r), 2.2);
+            vec3 hdrCol = col * (glow * 1.15) + (col * 0.55 + vec3(0.65)) * core * 1.75;
+            gl_FragColor = vec4(hdrCol * alpha, alpha * glow);
+          } else if (vType < 1.5) {
+            // Tipo 1: Disco Bokeh óptico (profundidad de campo simulada)
+            float edge = smoothstep(1.0, 0.76, r);
+            float rim = smoothstep(0.52, 0.86, r) * 0.42 + 0.58;
+            gl_FragColor = vec4(col * edge * rim * alpha, alpha * edge);
+          } else {
+            // Tipo 2: Resplandor y destello anamórfico de explosión
+            float streak = exp(-abs(vLocal.y) * 9.5) * pow(max(0.0, 1.0 - abs(vLocal.x)), 1.7);
+            float radial = exp(-r * r * 6.5) * 0.65;
+            float val = streak + radial;
+            gl_FragColor = vec4((col + vec3(0.32) * streak) * val * alpha, alpha * val);
+          }
+        }
+      `;
+
+      // Extracción suave de altas luces para Bloom
+      const FS_BRIGHT = `
+        precision highp float;
+        varying vec2 vUv;
+        uniform sampler2D uTex;
+
+        void main() {
+          vec3 c = texture2D(uTex, vUv).rgb;
+          float lum = max(c.r, max(c.g, c.b));
+          float knee = smoothstep(0.34, 1.15, lum);
+          gl_FragColor = vec4(c * knee, 1.0);
+        }
+      `;
+
+      // Desenfoque Gaussiano de 9 muestras para halo atmosférico sedoso
+      const FS_BLUR = `
+        precision highp float;
+        varying vec2 vUv;
+        uniform sampler2D uTex;
+        uniform vec2 uDir;
+
+        void main() {
+          vec3 sum = texture2D(uTex, vUv).rgb * 0.227027;
+          vec2 off1 = uDir * 1.384615;
+          vec2 off2 = uDir * 3.230769;
+          sum += texture2D(uTex, vUv + off1).rgb * 0.316216;
+          sum += texture2D(uTex, vUv - off1).rgb * 0.316216;
+          sum += texture2D(uTex, vUv + off2).rgb * 0.070270;
+          sum += texture2D(uTex, vUv - off2).rgb * 0.070270;
+          gl_FragColor = vec4(sum, 1.0);
+        }
+      `;
+
+      // Composición final: Escena + Bloom Multicapa + Mapeo Tonal Cinematográfico ACES + Viñeta + Dither anti-banding
+      const FS_COMPOSITE = `
+        precision highp float;
+        varying vec2 vUv;
+        uniform sampler2D uScene;
+        uniform sampler2D uBloom1;
+        uniform sampler2D uBloom2;
+        uniform float uTime;
+
+        vec3 acesFilm(vec3 x) {
+          const float a = 2.51;
+          const float b = 0.03;
+          const float c = 2.43;
+          const float d = 0.59;
+          const float e = 0.14;
+          return clamp((x * (a * x + b)) / (x * (c * x + d) + e), 0.0, 1.0);
+        }
+
+        float dither(vec2 uv) {
+          return fract(sin(dot(uv, vec2(12.9898, 78.233)) + uTime) * 43758.5453) - 0.5;
+        }
+
+        void main() {
+          vec3 scene = texture2D(uScene, vUv).rgb;
+          vec3 b1 = texture2D(uBloom1, vUv).rgb;
+          vec3 b2 = texture2D(uBloom2, vUv).rgb;
+
+          vec3 hdr = scene + b1 * 0.62 + b2 * 0.54;
+
+          // Viñeta óptica suave de lente de cine
+          vec2 centered = vUv - 0.5;
+          float vig = 1.0 - dot(centered, centered) * 0.42;
+          hdr *= clamp(vig, 0.62, 1.0);
+
+          vec3 mapped = acesFilm(hdr * 1.08);
+          mapped = pow(mapped, vec3(0.95));
+
+          // Micro-grano imperceptible para eliminar bandas de color en el cielo nocturno
+          mapped += dither(gl_FragCoord.xy) * (1.3 / 255.0);
+
+          gl_FragColor = vec4(mapped, 1.0);
+        }
+      `;
+
+      class CinemaWebGLRenderer {
+        constructor(canvas) {
+          this.canvas = canvas;
+          const opts = { alpha: false, antialias: false, depth: false, stencil: false, premultipliedAlpha: false };
+          this.isWebGL2 = true;
+          this.gl = canvas.getContext('webgl2', opts);
+          if (!this.gl) {
+            this.isWebGL2 = false;
+            this.gl = canvas.getContext('webgl', opts) || canvas.getContext('experimental-webgl', opts);
+          }
+
+          this.valid = Boolean(this.gl);
+          if (!this.valid) return;
+
+          const gl = this.gl;
+          this.instExt = this.isWebGL2 ? null : gl.getExtension('ANGLE_instanced_arrays');
+          this.useFloatFBO = false;
+          if (this.isWebGL2 && gl.getExtension('EXT_color_buffer_float')) {
+            this.useFloatFBO = true;
+          }
+
+          this.maxInstances = 24000;
+          this.floatsPerInstance = 11; // pos(2), vel(2), color(4), params(3)
+          this.instanceData = new Float32Array(this.maxInstances * this.floatsPerInstance);
+          this.instanceCount = 0;
+
+          this._initPrograms();
+          this._initBuffers();
+          this.fbos = {};
+          this.resize();
+        }
+
+        _compile(type, src) {
+          const gl = this.gl;
+          const sh = gl.createShader(type);
+          gl.shaderSource(sh, src);
+          gl.compileShader(sh);
+          if (!gl.getShaderParameter(sh, gl.COMPILE_STATUS)) {
+            console.error('Shader error:', gl.getShaderInfoLog(sh));
+          }
+          return sh;
+        }
+
+        _link(vsSrc, fsSrc) {
+          const gl = this.gl;
+          const p = gl.createProgram();
+          gl.attachShader(p, this._compile(gl.VERTEX_SHADER, vsSrc));
+          gl.attachShader(p, this._compile(gl.FRAGMENT_SHADER, fsSrc));
+          gl.linkProgram(p);
+          if (!gl.getProgramParameter(p, gl.LINK_STATUS)) {
+            console.error('Program link error:', gl.getProgramInfoLog(p));
+          }
+          return p;
+        }
+
+        _initPrograms() {
+          const gl = this.gl;
+          this.progEnv = this._link(VS_FULLSCREEN, FS_ENVIRONMENT);
+          this.progParticles = this._link(VS_PARTICLES, FS_PARTICLES);
+          this.progBright = this._link(VS_FULLSCREEN, FS_BRIGHT);
+          this.progBlur = this._link(VS_FULLSCREEN, FS_BLUR);
+          this.progComp = this._link(VS_FULLSCREEN, FS_COMPOSITE);
+
+          this.uEnv = {
+            aPos: gl.getAttribLocation(this.progEnv, 'aPos'),
+            uResolution: gl.getUniformLocation(this.progEnv, 'uResolution'),
+            uTime: gl.getUniformLocation(this.progEnv, 'uTime'),
+            uIntroFade: gl.getUniformLocation(this.progEnv, 'uIntroFade'),
+            uStoryMood: gl.getUniformLocation(this.progEnv, 'uStoryMood'),
+            uParallax: gl.getUniformLocation(this.progEnv, 'uParallax'),
+            uLights: gl.getUniformLocation(this.progEnv, 'uLights[0]'),
+            uLightColors: gl.getUniformLocation(this.progEnv, 'uLightColors[0]')
+          };
+
+          this.uPart = {
+            aCorner: gl.getAttribLocation(this.progParticles, 'aCorner'),
+            aPos: gl.getAttribLocation(this.progParticles, 'aPos'),
+            aVel: gl.getAttribLocation(this.progParticles, 'aVel'),
+            aColor: gl.getAttribLocation(this.progParticles, 'aColor'),
+            aParams: gl.getAttribLocation(this.progParticles, 'aParams'),
+            uResolution: gl.getUniformLocation(this.progParticles, 'uResolution')
+          };
+
+          this.uBright = {
+            aPos: gl.getAttribLocation(this.progBright, 'aPos'),
+            uTex: gl.getUniformLocation(this.progBright, 'uTex')
+          };
+
+          this.uBlur = {
+            aPos: gl.getAttribLocation(this.progBlur, 'aPos'),
+            uTex: gl.getUniformLocation(this.progBlur, 'uTex'),
+            uDir: gl.getUniformLocation(this.progBlur, 'uDir')
+          };
+
+          this.uComp = {
+            aPos: gl.getAttribLocation(this.progComp, 'aPos'),
+            uScene: gl.getUniformLocation(this.progComp, 'uScene'),
+            uBloom1: gl.getUniformLocation(this.progComp, 'uBloom1'),
+            uBloom2: gl.getUniformLocation(this.progComp, 'uBloom2'),
+            uTime: gl.getUniformLocation(this.progComp, 'uTime')
+          };
+        }
+
+        _initBuffers() {
+          const gl = this.gl;
+          this.quadVBO = gl.createBuffer();
+          gl.bindBuffer(gl.ARRAY_BUFFER, this.quadVBO);
+          gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 1, -1, -1, 1, 1, 1]), gl.STATIC_DRAW);
+
+          this.instanceVBO = gl.createBuffer();
+          gl.bindBuffer(gl.ARRAY_BUFFER, this.instanceVBO);
+          gl.bufferData(gl.ARRAY_BUFFER, this.instanceData.byteLength, gl.DYNAMIC_DRAW);
+        }
+
+        _createFBO(w, h) {
+          const gl = this.gl;
+          const tex = gl.createTexture();
+          gl.bindTexture(gl.TEXTURE_2D, tex);
+          gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
+          gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+          gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
+          gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+
+          const fb = gl.createFramebuffer();
+          gl.bindFramebuffer(gl.FRAMEBUFFER, fb);
+
+          if (this.useFloatFBO) {
+            gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA16F, w, h, 0, gl.RGBA, gl.HALF_FLOAT, null);
+            gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, tex, 0);
+            if (gl.checkFramebufferStatus(gl.FRAMEBUFFER) !== gl.FRAMEBUFFER_COMPLETE) {
+              this.useFloatFBO = false;
+            }
+          }
+
+          if (!this.useFloatFBO) {
+            gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, w, h, 0, gl.RGBA, gl.UNSIGNED_BYTE, null);
+            gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, tex, 0);
+          }
+
+          gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+          return { fb, tex, w, h };
+        }
+
+        _disposeFBO(f) {
+          if (!f) return;
+          this.gl.deleteFramebuffer(f.fb);
+          this.gl.deleteTexture(f.tex);
+        }
+
+        resize() {
+          if (!this.valid) return;
+          const cssW = Math.max(1, this.canvas.clientWidth || window.innerWidth);
+          const cssH = Math.max(1, this.canvas.clientHeight || window.innerHeight);
+          const minDim = Math.min(cssW, cssH);
+          const isCompact = minDim < 600;
+          const dpr = Math.min(window.devicePixelRatio || 1, isCompact ? 1.75 : 2.0);
+          const w = Math.max(2, Math.floor(cssW * dpr));
+          const h = Math.max(2, Math.floor(cssH * dpr));
+
+          // Escala visual relativa al tamaño real de la pantalla (evita partículas sobredimensionadas en móviles)
+          this.uiScale = clamp(minDim / 840, 0.60, 1.18);
+          this.cssW = cssW;
+          this.cssH = cssH;
+
+          if (this.width === w && this.height === h) return;
+          this.width = w;
+          this.height = h;
+          this.dpr = dpr;
+          this.canvas.width = w;
+          this.canvas.height = h;
+
+          Object.values(this.fbos).forEach((f) => this._disposeFBO(f));
+
+          const w2 = Math.max(2, w >> 1), h2 = Math.max(2, h >> 1);
+          const w4 = Math.max(2, w >> 2), h4 = Math.max(2, h >> 2);
+
+          this.fbos.scene = this._createFBO(w, h);
+          this.fbos.bright = this._createFBO(w2, h2);
+          this.fbos.ping1 = this._createFBO(w2, h2);
+          this.fbos.bloom1 = this._createFBO(w2, h2);
+          this.fbos.ping2 = this._createFBO(w4, h4);
+          this.fbos.bloom2 = this._createFBO(w4, h4);
+        }
+
+        beginParticles() {
+          this.instanceCount = 0;
+        }
+
+        pushSprite(x, y, vx, vy, r, g, b, a, sizeRelativeUnits, type = 0, stretch = 0) {
+          if (this.instanceCount >= this.maxInstances || a <= 0.002) return;
+          const o = this.instanceCount * this.floatsPerInstance;
+          const d = this.instanceData;
+          d[o] = x;
+          d[o + 1] = y;
+          d[o + 2] = vx;
+          d[o + 3] = vy;
+          d[o + 4] = r;
+          d[o + 5] = g;
+          d[o + 6] = b;
+          d[o + 7] = a;
+          d[o + 8] = sizeRelativeUnits * (this.uiScale || 1) * this.dpr;
+          d[o + 9] = type;
+          d[o + 10] = stretch;
+          this.instanceCount++;
+        }
+
+        _bindFullscreenQuad(attribLoc) {
+          const gl = this.gl;
+          gl.bindBuffer(gl.ARRAY_BUFFER, this.quadVBO);
+          gl.enableVertexAttribArray(attribLoc);
+          gl.vertexAttribPointer(attribLoc, 2, gl.FLOAT, false, 0, 0);
+        }
+
+        _setDivisor(loc, div) {
+          if (loc < 0) return;
+          if (this.isWebGL2) {
+            this.gl.vertexAttribDivisor(loc, div);
+          } else if (this.instExt) {
+            this.instExt.vertexAttribDivisorANGLE(loc, div);
+          }
+        }
+
+        render(envState) {
+          if (!this.valid) return;
+          const gl = this.gl;
+
+          /* --- PASO 1: Atmósfera, cielo volumétrico y reflejos en agua --- */
+          gl.bindFramebuffer(gl.FRAMEBUFFER, this.fbos.scene.fb);
+          gl.viewport(0, 0, this.width, this.height);
+          gl.disable(gl.BLEND);
+
+          gl.useProgram(this.progEnv);
+          this._bindFullscreenQuad(this.uEnv.aPos);
+          gl.uniform2f(this.uEnv.uResolution, this.width, this.height);
+          gl.uniform1f(this.uEnv.uTime, envState.time);
+          gl.uniform1f(this.uEnv.uIntroFade, envState.introFade);
+          gl.uniform1f(this.uEnv.uStoryMood, envState.storyMood);
+          gl.uniform2f(this.uEnv.uParallax, envState.px, envState.py);
+          gl.uniform4fv(this.uEnv.uLights, envState.lightsFlat);
+          gl.uniform3fv(this.uEnv.uLightColors, envState.colorsFlat);
+          gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
+
+          /* --- PASO 2: Partículas HDR con fusión aditiva --- */
+          if (this.instanceCount > 0 && (this.isWebGL2 || this.instExt)) {
+            gl.enable(gl.BLEND);
+            gl.blendFunc(gl.ONE, gl.ONE);
+
+            gl.useProgram(this.progParticles);
+            gl.uniform2f(this.uPart.uResolution, this.width, this.height);
+
+            gl.bindBuffer(gl.ARRAY_BUFFER, this.quadVBO);
+            gl.enableVertexAttribArray(this.uPart.aCorner);
+            gl.vertexAttribPointer(this.uPart.aCorner, 2, gl.FLOAT, false, 0, 0);
+            this._setDivisor(this.uPart.aCorner, 0);
+
+            gl.bindBuffer(gl.ARRAY_BUFFER, this.instanceVBO);
+            gl.bufferSubData(
+              gl.ARRAY_BUFFER,
+              0,
+              this.instanceData.subarray(0, this.instanceCount * this.floatsPerInstance)
+            );
+
+            const stride = this.floatsPerInstance * 4;
+            const bindInst = (loc, size, offsetBytes) => {
+              gl.enableVertexAttribArray(loc);
+              gl.vertexAttribPointer(loc, size, gl.FLOAT, false, stride, offsetBytes);
+              this._setDivisor(loc, 1);
+            };
+
+            bindInst(this.uPart.aPos, 2, 0);
+            bindInst(this.uPart.aVel, 2, 8);
+            bindInst(this.uPart.aColor, 4, 16);
+            bindInst(this.uPart.aParams, 3, 32);
+
+            if (this.isWebGL2) {
+              gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 4, this.instanceCount);
+            } else {
+              this.instExt.drawArraysInstancedANGLE(gl.TRIANGLE_STRIP, 0, 4, this.instanceCount);
+            }
+
+            // Restaurar divisores y atributos para los pases de pantalla completa
+            this._setDivisor(this.uPart.aPos, 0);
+            this._setDivisor(this.uPart.aVel, 0);
+            this._setDivisor(this.uPart.aColor, 0);
+            this._setDivisor(this.uPart.aParams, 0);
+            gl.disableVertexAttribArray(this.uPart.aCorner);
+            gl.disableVertexAttribArray(this.uPart.aPos);
+            gl.disableVertexAttribArray(this.uPart.aVel);
+            gl.disableVertexAttribArray(this.uPart.aColor);
+            gl.disableVertexAttribArray(this.uPart.aParams);
+          }
+
+          /* --- PASO 3: Extracción y pirámide de Bloom --- */
+          gl.disable(gl.BLEND);
+
+          // Bright pass
+          gl.bindFramebuffer(gl.FRAMEBUFFER, this.fbos.bright.fb);
+          gl.viewport(0, 0, this.fbos.bright.w, this.fbos.bright.h);
+          gl.useProgram(this.progBright);
+          this._bindFullscreenQuad(this.uBright.aPos);
+          gl.activeTexture(gl.TEXTURE0);
+          gl.bindTexture(gl.TEXTURE_2D, this.fbos.scene.tex);
+          gl.uniform1i(this.uBright.uTex, 0);
+          gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
+
+          // Blur Nivel 1 (media resolución: corona luminosa cercana)
+          gl.useProgram(this.progBlur);
+          this._bindFullscreenQuad(this.uBlur.aPos);
+          gl.uniform1i(this.uBlur.uTex, 0);
+
+          gl.bindFramebuffer(gl.FRAMEBUFFER, this.fbos.ping1.fb);
+          gl.viewport(0, 0, this.fbos.ping1.w, this.fbos.ping1.h);
+          gl.bindTexture(gl.TEXTURE_2D, this.fbos.bright.tex);
+          gl.uniform2f(this.uBlur.uDir, 1.0 / this.fbos.ping1.w, 0.0);
+          gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
+
+          gl.bindFramebuffer(gl.FRAMEBUFFER, this.fbos.bloom1.fb);
+          gl.bindTexture(gl.TEXTURE_2D, this.fbos.ping1.tex);
+          gl.uniform2f(this.uBlur.uDir, 0.0, 1.0 / this.fbos.bloom1.h);
+          gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
+
+          // Blur Nivel 2 (cuarto de resolución: resplandor atmosférico amplio)
+          gl.bindFramebuffer(gl.FRAMEBUFFER, this.fbos.ping2.fb);
+          gl.viewport(0, 0, this.fbos.ping2.w, this.fbos.ping2.h);
+          gl.bindTexture(gl.TEXTURE_2D, this.fbos.bloom1.tex);
+          gl.uniform2f(this.uBlur.uDir, 1.45 / this.fbos.ping2.w, 0.0);
+          gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
+
+          gl.bindFramebuffer(gl.FRAMEBUFFER, this.fbos.bloom2.fb);
+          gl.bindTexture(gl.TEXTURE_2D, this.fbos.ping2.tex);
+          gl.uniform2f(this.uBlur.uDir, 0.0, 1.45 / this.fbos.bloom2.h);
+          gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
+
+          /* --- PASO 4: Composición final cinematográfica a pantalla --- */
+          gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+          gl.viewport(0, 0, this.width, this.height);
+          gl.useProgram(this.progComp);
+          this._bindFullscreenQuad(this.uComp.aPos);
+
+          gl.activeTexture(gl.TEXTURE0);
+          gl.bindTexture(gl.TEXTURE_2D, this.fbos.scene.tex);
+          gl.uniform1i(this.uComp.uScene, 0);
+
+          gl.activeTexture(gl.TEXTURE1);
+          gl.bindTexture(gl.TEXTURE_2D, this.fbos.bloom1.tex);
+          gl.uniform1i(this.uComp.uBloom1, 1);
+
+          gl.activeTexture(gl.TEXTURE2);
+          gl.bindTexture(gl.TEXTURE_2D, this.fbos.bloom2.tex);
+          gl.uniform1i(this.uComp.uBloom2, 2);
+
+          gl.uniform1f(this.uComp.uTime, envState.time);
+          gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
+        }
+      }
+
+      /* ============================================================================
+         4. SISTEMA FÍSICO DE FUEGOS ARTIFICIALES, PARTÍCULAS Y LUCES AMBIENTALES
+         ============================================================================ */
+      class FireworkDirector {
+        constructor(audio) {
+          this.audio = audio;
+          this.rockets = [];
+          this.sparks = [];
+          this.flashes = [];
+          this.ambientMotes = [];
+          this.lightsFlat = new Float32Array(8 * 4);
+          this.colorsFlat = new Float32Array(8 * 3);
+
+          // Pool de chispas para evitar presión sobre el recolector de basura (GC)
+          this.sparkPool = [];
+          this._initAmbientMotes();
+        }
+
+        _initAmbientMotes() {
+          this.ambientMotes.length = 0;
+          const count = 165;
+          for (let i = 0; i < count; i++) {
+            // Tres planos de profundidad: polvo estelar lejano, luciérnagas doradas medias y bokeh cercano
+            const layerRoll = Math.random();
+            let depth, size, alpha, isBokeh;
+            if (layerRoll < 0.58) {
+              depth = rand(0.15, 0.45);
+              size = rand(1.6, 3.2);
+              alpha = rand(0.18, 0.48);
+              isBokeh = false;
+            } else if (layerRoll < 0.88) {
+              depth = rand(0.5, 0.85);
+              size = rand(3.2, 6.2);
+              alpha = rand(0.22, 0.52);
+              isBokeh = false;
+            } else {
+              // Bokeh cinematográfico en primer plano desenfocado
+              depth = rand(1.15, 1.85);
+              size = rand(16, 38);
+              alpha = rand(0.025, 0.068);
+              isBokeh = true;
+            }
+
+            const warm = Math.random() < 0.72;
+            const col = warm
+              ? [1.0, rand(0.78, 0.9), rand(0.48, 0.68)]
+              : [rand(0.58, 0.78), rand(0.78, 0.94), 1.0];
+
+            this.ambientMotes.push({
+              x: Math.random(),
+              y: rand(0.04, 0.98),
+              vx: rand(-0.008, 0.008) * (0.4 + depth * 0.5),
+              vy: rand(0.005, 0.018) * (0.4 + depth * 0.4),
+              phase: rand(0, Math.PI * 2),
+              freq: rand(0.6, 1.9),
+              depth,
+              size,
+              baseAlpha: alpha,
+              isBokeh,
+              r: col[0],
+              g: col[1],
+              b: col[2],
+              bornDelay: rand(0, 5.2) // Despertar gradual durante la Introducción
+            });
+          }
+        }
+
+        clearFireworks() {
+          while (this.sparks.length) {
+            this.sparkPool.push(this.sparks.pop());
+          }
+          this.rockets.length = 0;
+          this.flashes.length = 0;
+        }
+
+        _allocSpark() {
+          return this.sparkPool.length > 0 ? this.sparkPool.pop() : {};
+        }
+
+        _spawnSpark(opts) {
+          const cap = opts.isTrail ? 15500 : 22500;
+          if (this.sparks.length > cap) return;
+          const s = this._allocSpark();
+          s.x = opts.x;
+          s.y = opts.y;
+          s.vx = opts.vx;
+          s.vy = opts.vy;
+          s.drag = opts.drag ?? 2.1;
+          s.gravity = opts.gravity ?? 0.095;
+          s.r = opts.r;
+          s.g = opts.g;
+          s.b = opts.b;
+          s.r2 = opts.r2 ?? opts.r;
+          s.g2 = opts.g2 ?? opts.g;
+          s.b2 = opts.b2 ?? opts.b;
+          s.size = opts.size ?? 3.2;
+          s.alpha = opts.alpha ?? 1.0;
+          s.age = 0;
+          s.life = opts.life ?? 2.2;
+          s.trailRate = opts.trailRate ?? 0;
+          s.trailAcc = 0;
+          s.trailLife = opts.trailLife ?? 0.55;
+          s.trailSize = opts.trailSize ?? 1.8;
+          s.strobe = opts.strobe ?? 0;
+          s.phase = opts.phase ?? rand(0, 6.28);
+          s.stretch = opts.stretch ?? 16.0;
+          s.type = opts.type ?? 0;
+          s.splitAt = opts.splitAt ?? 0;
+          s.hasSplit = false;
+          s.emberAfter = opts.emberAfter ?? false;
+          s.turb = opts.turb ?? 0.012;
+          this.sparks.push(s);
+        }
+
+        launch(cfg) {
+          const vw = Math.max(1, window.innerWidth);
+          const vh = Math.max(1, window.innerHeight);
+          const aspect = vw / vh;
+          const isPortrait = aspect < 0.85;
+
+          // En teléfonos verticales encuadramos los lanzamientos laterales un poco hacia adentro para que ninguna explosión se corte en los bordes
+          let adaptedX = cfg.x;
+          let adaptedY = cfg.y;
+          if (isPortrait && !cfg.userTap) {
+            adaptedX = lerp(cfg.x, 0.5, 0.22);
+            // Aprovechar la mayor altura del cielo vertical elevando sutilmente los fuegos por encima de la zona de lectura
+            if (adaptedY >= 0.58 && adaptedY <= 0.80) {
+              adaptedY = Math.min(0.87, adaptedY + 0.06);
+            }
+          }
+
+          const marginX = isPortrait ? 0.14 : 0.08;
+          const targetX = clamp(adaptedX, marginX, 1 - marginX);
+          const targetY = clamp(adaptedY, 0.34, 0.89);
+          const rawStartX = cfg.startX !== undefined
+            ? (isPortrait && !cfg.userTap ? lerp(cfg.startX, 0.5, 0.22) : cfg.startX)
+            : targetX + rand(-0.04, 0.04);
+          const startX = clamp(rawStartX, marginX, 1 - marginX);
+          const startY = 0.118;
+          const depth = cfg.depth ?? 1.0; // 0.45 lejano .. 1.15 primer plano heroico
+          const scale = cfg.scale ?? 1.0;
+          const flightDur = cfg.flightDur ?? rand(1.15, 1.55) * (0.85 + (targetY - 0.3) * 0.5);
+
+          this.rockets.push({
+            startX,
+            startY,
+            x: startX,
+            y: startY,
+            prevX: startX,
+            prevY: startY,
+            targetX,
+            targetY,
+            age: 0,
+            dur: flightDur,
+            wobbleFreq: rand(5.5, 9.5),
+            wobbleAmp: rand(0.0015, 0.0035),
+            trailAcc: 0,
+            style: cfg.style || 'peony',
+            palette: PALETTES[cfg.palette] || PALETTES.imperialGold,
+            scale,
+            depth
+          });
+
+          const pan = (startX - 0.5) * 1.7;
+          this.audio.playLaunchWhoosh(pan, scale * depth * 0.8);
+        }
+
+        detonate(rk) {
+          const aspect = Math.max(1, window.innerWidth) / Math.max(1, window.innerHeight);
+          const invAspect = 1 / Math.max(0.34, aspect);
+          // Escala continua relativa a la proporción de pantalla (esferas redondas y encuadradas tanto en teléfono 9:20 como en monitor 16:9)
+          const viewportScale = aspect < 1.0 ? clamp(0.54 + aspect * 0.38, 0.68, 0.92) : 1.0;
+          const S = rk.scale * rk.depth * viewportScale;
+          const pal = rk.palette;
+          const cMain = pal[0];
+          const cSec = pal[1] || pal[0];
+          const cGold = pal[2] || [1.0, 0.86, 0.54];
+
+          // Destello anamórfico e iluminación volumétrica en el instante de la explosión
+          this.flashes.push({
+            x: rk.x,
+            y: rk.y,
+            r: cMain[0],
+            g: cMain[1],
+            b: cMain[2],
+            age: 0,
+            life: 0.85 + S * 0.45,
+            radius: (0.28 + S * 0.24),
+            intensity: (0.85 + S * 0.95),
+            flareSize: (46 + S * 64)
+          });
+
+          const pan = (rk.x - 0.5) * 1.75;
+          const hasCrackle = rk.style === 'willow' || rk.style === 'crown' || rk.style === 'crossette';
+          this.audio.playExplosion(pan, rk.scale, rk.depth, hasCrackle);
+
+          if (rk.style === 'willow' || rk.style === 'crown') {
+            // Explosión dorada de gran escala (Sauce Imperial / Corona Brocada): estelas largas sedosas y lluvia residual lenta
+            const count = Math.floor((rk.style === 'crown' ? 195 : 150) * clamp(S, 0.7, 1.35));
+            for (let i = 0; i < count; i++) {
+              // Distribución esférica 3D proyectada para volumen cinematográfico real
+              const u = Math.random() * 2 - 1;
+              const phi = Math.random() * Math.PI * 2;
+              const sinTheta = Math.sqrt(1 - u * u);
+              const speed = rand(0.19, 0.29) * S * (0.88 + 0.14 * Math.random());
+              const vx = Math.cos(phi) * sinTheta * speed * invAspect;
+              const vy = Math.sin(phi) * sinTheta * speed;
+
+              const c = i % 5 === 0 ? cGold : cMain;
+              this._spawnSpark({
+                x: rk.x,
+                y: rk.y,
+                vx,
+                vy,
+                drag: 1.55,
+                gravity: 0.068,
+                r: Math.min(1.3, c[0] * 1.15),
+                g: Math.min(1.2, c[1] * 1.1),
+                b: c[2],
+                r2: 1.0,
+                g2: 0.62,
+                b2: 0.26,
+                size: rand(2.8, 4.4) * Math.sqrt(rk.depth),
+                life: rand(2.9, 4.4),
+                trailRate: 34,
+                trailLife: rand(0.75, 1.25),
+                trailSize: rand(1.5, 2.5) * Math.sqrt(rk.depth),
+                strobe: Math.random() < 0.35 ? rand(11, 18) : 0,
+                stretch: 0.036,
+                emberAfter: true,
+                turb: 0.018
+              });
+            }
+
+            // Corazón interior de destellos perlados
+            const innerCount = Math.floor(42 * S);
+            for (let i = 0; i < innerCount; i++) {
+              const ang = Math.random() * Math.PI * 2;
+              const rad = Math.sqrt(Math.random()) * 0.11 * S;
+              this._spawnSpark({
+                x: rk.x,
+                y: rk.y,
+                vx: Math.cos(ang) * rad * invAspect,
+                vy: Math.sin(ang) * rad,
+                drag: 2.6,
+                gravity: 0.045,
+                r: 1.1,
+                g: 1.04,
+                b: 0.88,
+                size: rand(2.2, 3.6),
+                life: rand(1.6, 2.6),
+                strobe: rand(14, 22),
+                stretch: 0.022
+              });
+            }
+          } else if (rk.style === 'peony' || rk.style === 'chrysanthemum') {
+            // Explosión esférica clásica con doble capa cromática y partículas residuales
+            const isChrys = rk.style === 'chrysanthemum';
+            const count = Math.floor((isChrys ? 145 : 120) * clamp(S, 0.65, 1.3));
+            for (let i = 0; i < count; i++) {
+              const u = Math.random() * 2 - 1;
+              const phi = Math.random() * Math.PI * 2;
+              const sinTheta = Math.sqrt(1 - u * u);
+              const speed = rand(0.18, 0.25) * S;
+              const vx = Math.cos(phi) * sinTheta * speed * invAspect;
+              const vy = Math.sin(phi) * sinTheta * speed;
+              const col = Math.random() < 0.72 ? cMain : cSec;
+
+              this._spawnSpark({
+                x: rk.x,
+                y: rk.y,
+                vx,
+                vy,
+                drag: isChrys ? 1.85 : 2.35,
+                gravity: 0.082,
+                r: col[0] * 1.15,
+                g: col[1] * 1.15,
+                b: col[2] * 1.15,
+                r2: cGold[0],
+                g2: cGold[1],
+                b2: cGold[2],
+                size: rand(2.6, 4.1) * Math.sqrt(rk.depth),
+                life: rand(1.9, 3.0),
+                trailRate: isChrys ? 26 : 14,
+                trailLife: isChrys ? 0.68 : 0.38,
+                trailSize: 1.7 * Math.sqrt(rk.depth),
+                strobe: Math.random() < 0.28 ? rand(10, 17) : 0,
+                stretch: 0.032,
+                emberAfter: Math.random() < 0.55
+              });
+            }
+
+            // Pistilo central de otro matiz complementario
+            const coreCount = Math.floor(46 * clamp(S, 0.6, 1.2));
+            for (let i = 0; i < coreCount; i++) {
+              const u = Math.random() * 2 - 1;
+              const phi = Math.random() * Math.PI * 2;
+              const sinTheta = Math.sqrt(1 - u * u);
+              const speed = rand(0.08, 0.13) * S;
+              this._spawnSpark({
+                x: rk.x,
+                y: rk.y,
+                vx: Math.cos(phi) * sinTheta * speed * invAspect,
+                vy: Math.sin(phi) * sinTheta * speed,
+                drag: 2.5,
+                gravity: 0.065,
+                r: cGold[0] * 1.2,
+                g: cGold[1] * 1.2,
+                b: cGold[2] * 1.2,
+                size: rand(2.1, 3.3) * Math.sqrt(rk.depth),
+                life: rand(1.5, 2.3),
+                strobe: rand(13, 20),
+                stretch: 0.024
+              });
+            }
+          } else if (rk.style === 'crossette') {
+            // Cometas luminosos que se dividen en el aire en ramilletes delicados
+            const arms = Math.floor(26 * clamp(S, 0.75, 1.25));
+            for (let i = 0; i < arms; i++) {
+              const u = Math.random() * 2 - 1;
+              const phi = (i / arms) * Math.PI * 2 + rand(-0.08, 0.08);
+              const sinTheta = Math.sqrt(1 - u * u * 0.7);
+              const speed = rand(0.20, 0.26) * S;
+              this._spawnSpark({
+                x: rk.x,
+                y: rk.y,
+                vx: Math.cos(phi) * sinTheta * speed * invAspect,
+                vy: Math.sin(phi) * sinTheta * speed,
+                drag: 1.7,
+                gravity: 0.072,
+                r: cMain[0] * 1.25,
+                g: cMain[1] * 1.25,
+                b: cMain[2] * 1.25,
+                r2: cSec[0],
+                g2: cSec[1],
+                b2: cSec[2],
+                size: 4.0 * Math.sqrt(rk.depth),
+                life: 1.35,
+                trailRate: 30,
+                trailLife: 0.55,
+                trailSize: 2.0,
+                splitAt: rand(0.52, 0.72),
+                stretch: 0.034
+              });
+            }
+          } else if (rk.style === 'ring') {
+            // Anillo celestial inclinado en 3D con núcleo dorado
+            const ringCount = 68;
+            const tilt = rand(-0.55, 0.55);
+            const squash = rand(0.45, 0.85);
+            const cosT = Math.cos(tilt), sinT = Math.sin(tilt);
+            for (let i = 0; i < ringCount; i++) {
+              const a = (i / ringCount) * Math.PI * 2;
+              const lx = Math.cos(a) * 0.23 * S;
+              const ly = Math.sin(a) * 0.23 * S * squash;
+              const rx = lx * cosT - ly * sinT;
+              const ry = lx * sinT + ly * cosT;
+              this._spawnSpark({
+                x: rk.x,
+                y: rk.y,
+                vx: rx * invAspect,
+                vy: ry,
+                drag: 2.15,
+                gravity: 0.068,
+                r: cMain[0] * 1.2,
+                g: cMain[1] * 1.2,
+                b: cMain[2] * 1.2,
+                r2: cGold[0],
+                g2: cGold[1],
+                b2: cGold[2],
+                size: 3.5 * Math.sqrt(rk.depth),
+                life: rand(2.0, 2.7),
+                trailRate: 18,
+                trailLife: 0.48,
+                strobe: i % 2 === 0 ? 14 : 0,
+                stretch: 0.030,
+                emberAfter: true
+              });
+            }
+            // Esfera interna suave de color secundario
+            for (let i = 0; i < 48; i++) {
+              const u = Math.random() * 2 - 1;
+              const phi = Math.random() * Math.PI * 2;
+              const st = Math.sqrt(1 - u * u);
+              const sp = rand(0.09, 0.15) * S;
+              this._spawnSpark({
+                x: rk.x,
+                y: rk.y,
+                vx: Math.cos(phi) * st * sp * invAspect,
+                vy: Math.sin(phi) * st * sp,
+                drag: 2.4,
+                gravity: 0.065,
+                r: cSec[0] * 1.15,
+                g: cSec[1] * 1.15,
+                b: cSec[2] * 1.15,
+                size: 2.8 * Math.sqrt(rk.depth),
+                life: rand(1.6, 2.3),
+                trailRate: 12,
+                stretch: 0.026
+              });
+            }
+          }
+        }
+
+        updateAndBuildSprites(dt, time, storyTime, renderer, parallax) {
+          const aspect = Math.max(1, window.innerWidth) / Math.max(1, window.innerHeight);
+          const invAspect = 1 / Math.max(0.34, aspect);
+
+          renderer.beginParticles();
+
+          // Lista temporal de luces dinámicas para iluminar cielo, neblina y agua
+          const activeLights = [];
+
+          /* 1. Partículas luminosas ambientales y bokeh con paralaje */
+          for (let i = 0; i < this.ambientMotes.length; i++) {
+            const m = this.ambientMotes[i];
+            if (storyTime < m.bornDelay) continue;
+
+            const fadeIn = smoothstep(m.bornDelay, m.bornDelay + 2.6, storyTime);
+            m.x += (m.vx + Math.sin(time * m.freq + m.phase) * 0.004) * dt;
+            m.y += (m.vy + Math.cos(time * m.freq * 0.7 + m.phase) * 0.003) * dt;
+
+            if (m.x < -0.06) m.x = 1.06;
+            if (m.x > 1.06) m.x = -0.06;
+            if (m.y > 1.06) {
+              m.y = 0.05;
+              m.x = Math.random();
+            }
+
+            const pulse = 0.65 + 0.35 * Math.sin(time * m.freq * 1.4 + m.phase);
+            const alpha = m.baseAlpha * pulse * fadeIn;
+            const px = m.x + parallax.x * 0.024 * m.depth;
+            const py = m.y + parallax.y * 0.018 * m.depth;
+
+            renderer.pushSprite(
+              px,
+              py,
+              0,
+              0,
+              m.r,
+              m.g,
+              m.b,
+              alpha,
+              m.size,
+              m.isBokeh ? 1 : 0,
+              0
+            );
+          }
+
+          /* 2. Cohetes ascendentes con estela curva natural */
+          for (let i = this.rockets.length - 1; i >= 0; i--) {
+            const rk = this.rockets[i];
+            rk.age += dt;
+            const t = clamp(rk.age / rk.dur, 0, 1);
+            // Desaceleración balística orgánica al acercarse al apogeo
+            const ease = 1 - Math.pow(1 - t, 2.15);
+
+            rk.prevX = rk.x;
+            rk.prevY = rk.y;
+
+            const wobble = Math.sin(rk.age * rk.wobbleFreq) * rk.wobbleAmp * (1 - t);
+            rk.x = lerp(rk.startX, rk.targetX, ease) + wobble;
+            rk.y = lerp(rk.startY, rk.targetY, ease);
+
+            const vx = (rk.x - rk.prevX) / Math.max(0.001, dt);
+            const vy = (rk.y - rk.prevY) / Math.max(0.001, dt);
+
+            // Estela dorada de chispas ascendentes
+            rk.trailAcc += dt * 78;
+            while (rk.trailAcc >= 1) {
+              rk.trailAcc -= 1;
+              const j = Math.random();
+              this._spawnSpark({
+                x: lerp(rk.prevX, rk.x, j) + rand(-0.0015, 0.0015),
+                y: lerp(rk.prevY, rk.y, j) + rand(-0.0015, 0.0015),
+                vx: rand(-0.018, 0.018) * invAspect,
+                vy: rand(-0.035, -0.005),
+                drag: 3.2,
+                gravity: 0.06,
+                r: 1.05,
+                g: 0.80,
+                b: 0.44,
+                size: rand(1.5, 2.7) * Math.sqrt(rk.depth),
+                life: rand(0.28, 0.58),
+                stretch: 0.018,
+                isTrail: true
+              });
+            }
+
+            // Cabeza incandescente del cometa
+            renderer.pushSprite(
+              rk.x,
+              rk.y,
+              vx,
+              vy,
+              1.35,
+              1.05,
+              0.68,
+              0.95,
+              4.6 * Math.sqrt(rk.depth),
+              0,
+              0.032
+            );
+
+            activeLights.push({
+              x: rk.x,
+              y: rk.y,
+              radius: 0.14,
+              intensity: 0.22 * rk.depth,
+              r: 1.0,
+              g: 0.76,
+              b: 0.42
+            });
+
+            if (t >= 1) {
+              this.detonate(rk);
+              this.rockets.splice(i, 1);
+            }
+          }
+
+          /* 3. Destellos de explosión e iluminación ambiental */
+          for (let i = this.flashes.length - 1; i >= 0; i--) {
+            const fl = this.flashes[i];
+            fl.age += dt;
+            if (fl.age >= fl.life) {
+              this.flashes.splice(i, 1);
+              continue;
+            }
+            const t = fl.age / fl.life;
+            const env = Math.pow(1 - t, 2.6);
+
+            // Destello anamórfico inmediato en los primeros 320ms
+            if (fl.age < 0.34) {
+              const ft = 1 - fl.age / 0.34;
+              const flareAlpha = ft * ft * 0.88;
+              renderer.pushSprite(
+                fl.x,
+                fl.y,
+                0,
+                0,
+                fl.r * 1.25,
+                fl.g * 1.25,
+                fl.b * 1.25,
+                flareAlpha,
+                fl.flareSize * (0.7 + 0.5 * (1 - ft)),
+                2,
+                3.6
+              );
+            }
+
+            activeLights.push({
+              x: fl.x,
+              y: fl.y,
+              radius: fl.radius * (0.85 + t * 0.45),
+              intensity: fl.intensity * env,
+              r: fl.r,
+              g: fl.g,
+              b: fl.b
+            });
+          }
+
+          /* 4. Estrellas de fuegos artificiales, estelas y partículas residuales */
+          for (let i = this.sparks.length - 1; i >= 0; i--) {
+            const s = this.sparks[i];
+            s.age += dt;
+            if (s.age >= s.life || s.y < 0.112) {
+              // Al final de la explosión, dejar pequeñas partículas residuales que caen lentamente
+              if (s.emberAfter && s.y >= 0.15 && this.sparks.length < 8500) {
+                const count = Math.random() < 0.55 ? 2 : 1;
+                for (let k = 0; k < count; k++) {
+                  this._spawnSpark({
+                    x: s.x + rand(-0.004, 0.004),
+                    y: s.y + rand(-0.004, 0.004),
+                    vx: s.vx * 0.25 + rand(-0.014, 0.014) * invAspect,
+                    vy: rand(-0.028, -0.006),
+                    drag: 3.6,
+                    gravity: 0.026,
+                    r: 1.0,
+                    g: 0.78,
+                    b: 0.44,
+                    size: rand(1.4, 2.5),
+                    alpha: 0.78,
+                    life: rand(1.6, 3.1),
+                    strobe: rand(9, 16),
+                    stretch: 0.014,
+                    turb: 0.022,
+                    isTrail: true
+                  });
+                }
+              }
+              this.sparkPool.push(s);
+              this.sparks[i] = this.sparks[this.sparks.length - 1];
+              this.sparks.pop();
+              continue;
+            }
+
+            // División aérea (Crossette)
+            if (s.splitAt > 0 && !s.hasSplit && s.age >= s.splitAt) {
+              s.hasSplit = true;
+              for (let k = 0; k < 4; k++) {
+                const a = (k / 4) * Math.PI * 2 + s.phase;
+                const burstV = 0.075;
+                this._spawnSpark({
+                  x: s.x,
+                  y: s.y,
+                  vx: s.vx * 0.55 + Math.cos(a) * burstV * invAspect,
+                  vy: s.vy * 0.55 + Math.sin(a) * burstV,
+                  drag: 2.3,
+                  gravity: 0.072,
+                  r: s.r2 * 1.2,
+                  g: s.g2 * 1.2,
+                  b: s.b2 * 1.2,
+                  size: s.size * 0.76,
+                  life: rand(1.1, 1.65),
+                  trailRate: 18,
+                  trailLife: 0.42,
+                  strobe: 14,
+                  stretch: 0.028,
+                  emberAfter: true
+                });
+              }
+              s.age = s.life; // terminar cometa padre
+              continue;
+            }
+
+            const damp = Math.exp(-s.drag * dt);
+            s.vx *= damp;
+            s.vy = s.vy * damp - s.gravity * dt;
+
+            // Turbulencia atmosférica suave
+            if (s.turb > 0) {
+              s.vx += Math.sin(time * 2.3 + s.phase + s.y * 14.0) * s.turb * dt;
+            }
+
+            const prevX = s.x;
+            const prevY = s.y;
+            s.x += s.vx * dt;
+            s.y += s.vy * dt;
+
+            const t = s.age / s.life;
+
+            // Micro-partículas de estela luminosa continua
+            if (s.trailRate > 0 && t < 0.82 && this.sparks.length < 15500) {
+              const crowdFactor = this.sparks.length > 10000 ? 0.55 : 1.0;
+              s.trailAcc += dt * s.trailRate * crowdFactor * (1 - t * 0.65);
+              while (s.trailAcc >= 1) {
+                s.trailAcc -= 1;
+                const f = Math.random();
+                this._spawnSpark({
+                  x: lerp(prevX, s.x, f),
+                  y: lerp(prevY, s.y, f),
+                  vx: s.vx * 0.10 + rand(-0.004, 0.004),
+                  vy: s.vy * 0.10 - 0.004,
+                  drag: 4.5,
+                  gravity: 0.028,
+                  r: lerp(s.r, s.r2, t) * 0.85,
+                  g: lerp(s.g, s.g2, t) * 0.78,
+                  b: lerp(s.b, s.b2, t) * 0.70,
+                  size: s.trailSize * (1 - t * 0.35),
+                  alpha: 0.62 * (1 - t * 0.5),
+                  life: s.trailLife * rand(0.7, 1.15),
+                  stretch: 0.014,
+                  turb: 0.01,
+                  isTrail: true
+                });
+              }
+            }
+
+            let alpha = s.alpha * Math.pow(1 - t, 1.45);
+            if (s.strobe > 0 && t > 0.25) {
+              const tw = 0.35 + 0.65 * Math.max(0, Math.sin(s.age * s.strobe + s.phase));
+              alpha *= tw;
+            }
+
+            const cr = lerp(s.r, s.r2, t);
+            const cg = lerp(s.g, s.g2, t);
+            const cb = lerp(s.b, s.b2, t);
+
+            renderer.pushSprite(
+              s.x,
+              s.y,
+              s.vx,
+              s.vy,
+              cr,
+              cg,
+              cb,
+              alpha,
+              s.size * (1 - t * 0.32),
+              s.type,
+              s.stretch
+            );
+          }
+
+          /* 5. Ordenar las 8 luces más intensas para el shader ambiental */
+          activeLights.sort((a, b) => b.intensity - a.intensity);
+          this.lightsFlat.fill(0);
+          this.colorsFlat.fill(0);
+          const maxL = Math.min(8, activeLights.length);
+          for (let i = 0; i < maxL; i++) {
+            const L = activeLights[i];
+            this.lightsFlat[i * 4] = L.x;
+            this.lightsFlat[i * 4 + 1] = L.y;
+            this.lightsFlat[i * 4 + 2] = L.radius;
+            this.lightsFlat[i * 4 + 3] = L.intensity;
+            this.colorsFlat[i * 3] = L.r;
+            this.colorsFlat[i * 3 + 1] = L.g;
+            this.colorsFlat[i * 3 + 2] = L.b;
+          }
+        }
+      }
+
+      /* ============================================================================
+         5. GUIÓN Y SECUENCIA TEMPORAL EN 5 ACTOS (Coreografía Visual + Narrativa)
+         ============================================================================ */
+      const STORY_TOTAL_DURATION = 75.5;
+
+      function buildChoreography() {
+        return [
+          /* --- ACTO 1 (0.0s - 5.6s): Introducción ---
+             Oscuridad profunda, partículas luminosas despiertan y el cielo nocturno se ilumina lentamente. */
+
+          /* --- ACTO 2 (5.6s - 14.7s): Expectativa ---
+             Primeros fuegos artificiales a lo lejos, pausados, elegantes y orgánicos. */
+          { t: 5.6,  fn: (fw) => fw.launch({ x: 0.27, y: 0.57, style: 'peony', palette: 'sapphireGold', scale: 0.74, depth: 0.60 }) },
+          { t: 8.3,  fn: (fw) => fw.launch({ x: 0.73, y: 0.62, style: 'chrysanthemum', palette: 'royalViolet', scale: 0.78, depth: 0.65 }) },
+          { t: 10.9, fn: (fw) => fw.launch({ x: 0.35, y: 0.67, style: 'peony', palette: 'pearlGold', scale: 0.82, depth: 0.70 }) },
+          { t: 12.5, fn: (fw) => fw.launch({ x: 0.67, y: 0.69, style: 'crossette', palette: 'amethystRose', scale: 0.86, depth: 0.76 }) },
+
+          /* --- ACTO 3 (14.7s - 24.5s): Revelación ---
+             Gran explosión dorada imperial sincronizada con la aparición progresiva de "Feliz Año Nuevo". */
+          { t: 14.8, fn: (fw) => fw.launch({ startX: 0.50, x: 0.50, y: 0.73, style: 'crown', palette: 'imperialGold', scale: 1.38, depth: 1.12, flightDur: 1.50 }) },
+          { t: 16.35, ui: 'revealTitle' },
+          { t: 18.9, fn: (fw) => fw.launch({ x: 0.20, y: 0.69, style: 'willow', palette: 'imperialGold', scale: 0.96, depth: 0.88 }) },
+          { t: 20.4, fn: (fw) => fw.launch({ x: 0.80, y: 0.71, style: 'willow', palette: 'pearlGold', scale: 0.96, depth: 0.88 }) },
+          { t: 22.3, fn: (fw) => fw.launch({ x: 0.50, y: 0.80, style: 'ring', palette: 'sapphireGold', scale: 0.92, depth: 0.82 }) },
+
+          /* --- ACTO 4 (24.5s - 54.5s): Momento Emocional ---
+             La dedicatoria aparece con delicadeza mientras los fuegos artificiales acompañan en los laterales y segundo plano sin competir con la lectura. */
+          { t: 24.6, ui: 'openDedication' },
+          { t: 25.6, ui: 'showP1' },
+          { t: 26.8, fn: (fw) => fw.launch({ x: 0.14, y: 0.64, style: 'peony', palette: 'celestialBlue', scale: 0.78, depth: 0.62 }) },
+          { t: 30.4, fn: (fw) => fw.launch({ x: 0.86, y: 0.67, style: 'chrysanthemum', palette: 'amethystRose', scale: 0.80, depth: 0.65 }) },
+
+          { t: 33.8, ui: 'showP2' },
+          { t: 35.0, fn: (fw) => fw.launch({ x: 0.16, y: 0.74, style: 'willow', palette: 'imperialGold', scale: 0.82, depth: 0.66 }) },
+          { t: 38.2, fn: (fw) => fw.launch({ x: 0.85, y: 0.63, style: 'ring', palette: 'royalViolet', scale: 0.78, depth: 0.62 }) },
+
+          { t: 41.0, ui: 'showP3' },
+          { t: 42.3, fn: (fw) => fw.launch({ x: 0.13, y: 0.68, style: 'crossette', palette: 'velvetRose', scale: 0.82, depth: 0.68 }) },
+          { t: 45.4, fn: (fw) => fw.launch({ x: 0.87, y: 0.75, style: 'peony', palette: 'sapphireGold', scale: 0.84, depth: 0.68 }) },
+
+          { t: 47.8, ui: 'showP4' },
+          { t: 49.0, fn: (fw) => fw.launch({ x: 0.18, y: 0.78, style: 'willow', palette: 'imperialGold', scale: 0.88, depth: 0.75 }) },
+          { t: 51.2, fn: (fw) => fw.launch({ x: 0.82, y: 0.78, style: 'willow', palette: 'velvetRose', scale: 0.88, depth: 0.75 }) },
+
+          /* --- ACTO 5 (54.5s - 75.5s): Gran Final ---
+             Secuencia sinfónica de fuegos artificiales que ilumina la bahía y el cielo con coronas doradas y un cierre visual memorable. */
+          { t: 54.6, ui: 'finaleMode' },
+          // Abanico luminoso de izquierda a derecha
+          { t: 54.8, fn: (fw) => fw.launch({ x: 0.14, y: 0.68, style: 'chrysanthemum', palette: 'celestialBlue', scale: 0.96, depth: 0.88 }) },
+          { t: 55.3, fn: (fw) => fw.launch({ x: 0.30, y: 0.76, style: 'peony', palette: 'royalViolet', scale: 1.00, depth: 0.90 }) },
+          { t: 55.8, fn: (fw) => fw.launch({ x: 0.70, y: 0.76, style: 'peony', palette: 'velvetRose', scale: 1.00, depth: 0.90 }) },
+          { t: 56.3, fn: (fw) => fw.launch({ x: 0.86, y: 0.68, style: 'chrysanthemum', palette: 'sapphireGold', scale: 0.96, depth: 0.88 }) },
+
+          // Cometas que se dividen y anillos en las alturas
+          { t: 59.0, fn: (fw) => fw.launch({ x: 0.22, y: 0.80, style: 'crossette', palette: 'amethystRose', scale: 1.05, depth: 0.95 }) },
+          { t: 59.5, fn: (fw) => fw.launch({ x: 0.78, y: 0.80, style: 'crossette', palette: 'pearlGold', scale: 1.05, depth: 0.95 }) },
+          { t: 61.6, fn: (fw) => fw.launch({ x: 0.36, y: 0.83, style: 'ring', palette: 'sapphireGold', scale: 1.06, depth: 0.96 }) },
+          { t: 62.0, fn: (fw) => fw.launch({ x: 0.64, y: 0.83, style: 'ring', palette: 'velvetRose', scale: 1.06, depth: 0.96 }) },
+
+          // Clímax: Triple Corona Imperial Dorada que baña el cielo de partículas doradas
+          { t: 65.0, fn: (fw) => fw.launch({ x: 0.19, y: 0.77, style: 'crown', palette: 'imperialGold', scale: 1.24, depth: 1.05, flightDur: 1.45 }) },
+          { t: 65.3, fn: (fw) => fw.launch({ x: 0.81, y: 0.77, style: 'crown', palette: 'imperialGold', scale: 1.24, depth: 1.05, flightDur: 1.45 }) },
+          { t: 65.7, fn: (fw) => fw.launch({ startX: 0.50, x: 0.50, y: 0.85, style: 'crown', palette: 'imperialGold', scale: 1.46, depth: 1.15, flightDur: 1.55 }) },
+
+          // Destellos finales de despedida
+          { t: 69.0, fn: (fw) => fw.launch({ x: 0.28, y: 0.81, style: 'willow', palette: 'pearlGold', scale: 1.08, depth: 0.95 }) },
+          { t: 69.4, fn: (fw) => fw.launch({ x: 0.72, y: 0.81, style: 'willow', palette: 'velvetRose', scale: 1.08, depth: 0.95 }) },
+          { t: 74.2, ui: 'complete' }
+        ];
+      }
+
+      /* ============================================================================
+         6. INICIALIZACIÓN, INTERACTIVIDAD Y BUCLE PRINCIPAL
+         ============================================================================ */
+      const canvas = document.getElementById('cinema-canvas');
+      const scrim = document.getElementById('scrim');
+      const heroHeader = document.getElementById('hero-header');
+      const dedication = document.getElementById('dedication');
+      const p1 = document.getElementById('p1');
+      const p2 = document.getElementById('p2');
+      const p3 = document.getElementById('p3');
+      const p4 = document.getElementById('p4');
+
+      const btnSound = document.getElementById('btn-sound');
+      const lblSound = document.getElementById('lbl-sound');
+      const btnRestart = document.getElementById('btn-restart');
+      const btnReplay = document.getElementById('btn-replay');
+      const lblReplay = document.getElementById('lbl-replay');
+      const progressEl = document.getElementById('timeline-progress');
+
+      const audio = new CinematicAudioEngine();
+      const renderer = new CinemaWebGLRenderer(canvas);
+      const director = new FireworkDirector(audio);
+
+      let cues = buildChoreography();
+      let cueIndex = 0;
+      let storyTime = 0;
+      let globalTime = 0;
+      let epilogueTimer = 3.5;
+
+      // Paralaje suave con cursor o movimiento táctil
+      const pointer = { targetX: 0, targetY: 0, x: 0, y: 0 };
+
+      function resetUIState() {
+        scrim.classList.remove('active', 'finale-soft');
+        heroHeader.classList.remove('visible', 'settled');
+        dedication.classList.remove('expanded');
+        [p1, p2, p3, p4].forEach((el) => el.classList.remove('visible'));
+        btnReplay.classList.remove('highlight-replay');
+        lblReplay.textContent = 'Reproducir';
+        progressEl.style.width = '0%';
+      }
+
+      function applyUICue(name) {
+        switch (name) {
+          case 'revealTitle':
+            scrim.classList.add('active');
+            heroHeader.classList.add('visible');
+            break;
+          case 'openDedication':
+            heroHeader.classList.add('settled');
+            dedication.classList.add('expanded');
+            break;
+          case 'showP1':
+            p1.classList.add('visible');
+            break;
+          case 'showP2':
+            p2.classList.add('visible');
+            break;
+          case 'showP3':
+            p3.classList.add('visible');
+            break;
+          case 'showP4':
+            p4.classList.add('visible');
+            break;
+          case 'finaleMode':
+            scrim.classList.add('finale-soft');
+            break;
+          case 'complete':
+            btnReplay.classList.add('highlight-replay');
+            lblReplay.textContent = 'Reproducir nuevamente';
+            break;
+        }
+      }
+
+      function restartExperience() {
+        storyTime = 0;
+        cueIndex = 0;
+        epilogueTimer = 3.5;
+        cues = buildChoreography();
+        director.clearFireworks();
+        director._initAmbientMotes();
+        audio.resetTimeline();
+        resetUIState();
+      }
+
+      function syncSoundUI(isOn) {
+        btnSound.setAttribute('aria-pressed', String(isOn));
+        btnSound.classList.toggle('active-audio', isOn);
+        lblSound.textContent = isOn ? 'Sonido On' : 'Sonido';
+      }
+
+      // Activar el sonido por defecto (si el navegador restringe el autoplay, se reanuda al primer toque/clic)
+      syncSoundUI(audio.toggle(true));
+      const unlockAudioOnFirstGesture = () => {
+        if (audio.enabled && audio.ctx && audio.ctx.state === 'suspended') {
+          audio.ctx.resume();
+        }
+        window.removeEventListener('pointerdown', unlockAudioOnFirstGesture);
+        window.removeEventListener('keydown', unlockAudioOnFirstGesture);
+      };
+      window.addEventListener('pointerdown', unlockAudioOnFirstGesture, { passive: true });
+      window.addEventListener('keydown', unlockAudioOnFirstGesture, { passive: true });
+
+      btnSound.addEventListener('click', (e) => {
+        e.stopPropagation();
+        const on = audio.toggle();
+        syncSoundUI(on);
+      });
+
+      btnRestart.addEventListener('click', (e) => {
+        e.stopPropagation();
+        restartExperience();
+      });
+
+      btnReplay.addEventListener('click', (e) => {
+        e.stopPropagation();
+        restartExperience();
+      });
+
+      // Paralaje e interacción sutil al tocar/hacer clic en el cielo abierto
+      window.addEventListener('pointermove', (e) => {
+        pointer.targetX = (e.clientX / Math.max(1, window.innerWidth) - 0.5) * 2;
+        pointer.targetY = -(e.clientY / Math.max(1, window.innerHeight) - 0.5) * 2;
+      }, { passive: true });
+
+      canvas.addEventListener('pointerdown', (e) => {
+        const nx = e.clientX / Math.max(1, window.innerWidth);
+        const ny = 1.0 - e.clientY / Math.max(1, window.innerHeight);
+
+        pointer.targetX = (nx - 0.5) * 2;
+        pointer.targetY = (ny - 0.5) * 2;
+
+        // Después de los primeros segundos de introducción, tocar el cielo lanza un fuego artificial artesanal hacia ese punto
+        if (storyTime > 4.2 && ny > 0.22) {
+          const styles = ['willow', 'peony', 'chrysanthemum', 'ring', 'crossette'];
+          const paletteNames = Object.keys(PALETTES);
+          // Si la dedicatoria está en pantalla y el usuario pulsa justo sobre el centro, desviar ligeramente hacia arriba para no tapar el texto
+          let targetY = clamp(ny, 0.36, 0.88);
+          let targetX = clamp(nx, 0.09, 0.91);
+          if (storyTime > 24.0 && storyTime < 54.5 && targetX > 0.25 && targetX < 0.75 && targetY < 0.73) {
+            targetY = rand(0.76, 0.86);
+          }
+
+          director.launch({
+            x: targetX,
+            y: targetY,
+            style: pick(styles),
+            palette: pick(paletteNames),
+            scale: rand(0.85, 1.12),
+            depth: rand(0.78, 1.02),
+            userTap: true
+          });
+        }
+      });
+
+      const handleViewportResize = () => renderer.resize();
+      window.addEventListener('resize', handleViewportResize, { passive: true });
+      window.addEventListener('orientationchange', () => setTimeout(handleViewportResize, 80), { passive: true });
+      if (window.visualViewport) {
+        window.visualViewport.addEventListener('resize', handleViewportResize, { passive: true });
+      }
+
+      /* --- Bucle de animación principal --- */
+      let lastNow = performance.now();
+
+      function frame(now) {
+        requestAnimationFrame(frame);
+
+        // Delta protegido contra saltos al cambiar de pestaña
+        const rawDt = (now - lastNow) * 0.001;
+        lastNow = now;
+        const dt = Math.min(rawDt, 0.05);
+
+        globalTime += dt;
+        storyTime += dt;
+
+        // Suavizado del paralaje
+        pointer.x += (pointer.targetX - pointer.x) * Math.min(1, dt * 2.8);
+        pointer.y += (pointer.targetY - pointer.y) * Math.min(1, dt * 2.8);
+
+        // Disparar eventos de la secuencia coreografiada
+        while (cueIndex < cues.length && storyTime >= cues[cueIndex].t) {
+          const cue = cues[cueIndex++];
+          if (cue.fn) cue.fn(director);
+          if (cue.ui) applyUICue(cue.ui);
+        }
+
+        // Epílogo orgánico infinito tras el gran final (fuegos artificiales serenos en segundo plano)
+        if (storyTime > STORY_TOTAL_DURATION) {
+          epilogueTimer -= dt;
+          if (epilogueTimer <= 0) {
+            epilogueTimer = rand(3.2, 5.8);
+            const sideLeft = Math.random() < 0.5;
+            const x = sideLeft ? rand(0.11, 0.28) : rand(0.72, 0.89);
+            const highCrown = Math.random() < 0.28;
+            director.launch({
+              x: highCrown ? rand(0.24, 0.76) : x,
+              y: highCrown ? rand(0.77, 0.86) : rand(0.58, 0.78),
+              style: pick(['willow', 'peony', 'chrysanthemum', 'ring']),
+              palette: pick(['imperialGold', 'sapphireGold', 'amethystRose', 'royalViolet', 'pearlGold']),
+              scale: rand(0.78, 1.04),
+              depth: rand(0.64, 0.90)
+            });
+          }
+        }
+
+        // Evolución cromática e iluminación ambiental del cielo según el momento narrativo
+        const introFade = smoothstep(0.0, 5.2, storyTime);
+        let storyMood = 0.0;
+        if (storyTime < 14.8) {
+          storyMood = smoothstep(2.5, 14.8, storyTime) * 0.35;
+        } else if (storyTime < 24.6) {
+          storyMood = lerp(0.35, 0.78, smoothstep(14.8, 18.5, storyTime));
+        } else if (storyTime < 54.5) {
+          storyMood = lerp(0.78, 0.52, smoothstep(24.6, 30.0, storyTime));
+        } else if (storyTime < 72.0) {
+          storyMood = lerp(0.52, 1.0, smoothstep(54.5, 66.5, storyTime));
+        } else {
+          storyMood = lerp(1.0, 0.62, smoothstep(72.0, 82.0, storyTime));
+        }
+
+        // Actualizar música procedural sincronizada
+        audio.updateScore(storyTime);
+
+        // Actualizar progreso visual discreto
+        const pct = clamp((storyTime / STORY_TOTAL_DURATION) * 100, 0, 100);
+        progressEl.style.width = pct.toFixed(2) + '%';
+
+        // Actualizar física y renderizar escena HDR
+        director.updateAndBuildSprites(dt, globalTime, storyTime, renderer, pointer);
+        renderer.render({
+          time: globalTime,
+          introFade,
+          storyMood,
+          px: pointer.x,
+          py: pointer.y,
+          lightsFlat: director.lightsFlat,
+          colorsFlat: director.colorsFlat
+        });
+      }
+
+      requestAnimationFrame(frame);
+    })();
+  </script>
+</body>
+</html>

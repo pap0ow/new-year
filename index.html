@@ -473,10 +473,12 @@
 
     .timeline-progress {
       height: 100%;
-      width: 0%;
+      width: 100%;
+      transform: scaleX(0);
+      transform-origin: left center;
       background: linear-gradient(90deg, rgba(139, 92, 246, 0.35), rgba(243, 207, 138, 0.78), #fff6df);
       box-shadow: 0 0 0.625rem rgba(243, 207, 138, 0.55);
-      transition: width 0.25s linear;
+      will-change: transform;
     }
 
     /* Pantallas verticales (teléfonos y tablets en retrato): velo radial más ancho para cubrir todo el ancho del texto */
@@ -709,6 +711,9 @@
           this.padFilter = null;
           this.padGain = null;
           this.lastStepIndex = -1;
+          this.whooshBuffers = null;
+          this.explosionBuffers = null;
+          this.crackleBuffers = null;
         }
 
         init() {
@@ -717,6 +722,7 @@
           if (!AudioCtx) return;
 
           this.ctx = new AudioCtx();
+          this._initNoisePools();
 
           // Compresor maestro suave para evitar saturación en el gran final
           const comp = this.ctx.createDynamicsCompressor();
@@ -952,20 +958,47 @@
           osc2.stop(now + 0.25);
         }
 
+        _initNoisePools() {
+          const sr = this.ctx.sampleRate;
+          const buildWhoosh = () => {
+            const len = Math.floor(sr * 0.42);
+            const buf = this.ctx.createBuffer(1, len, sr);
+            const data = buf.getChannelData(0);
+            const invLen = Math.PI / len;
+            for (let i = 0; i < len; i++) {
+              data[i] = (Math.random() * 2 - 1) * Math.sin(i * invLen);
+            }
+            return buf;
+          };
+          const buildExplosion = (hasCrackle) => {
+            const len = Math.floor(sr * 0.75);
+            const buf = this.ctx.createBuffer(1, len, sr);
+            const ch = buf.getChannelData(0);
+            const invLen = 1 / len;
+            for (let i = 0; i < len; i++) {
+              const t = i * invLen;
+              let sample = (Math.random() * 2 - 1) * Math.pow(1 - t, 2.2);
+              if (hasCrackle && t > 0.18 && Math.random() < 0.018) {
+                sample += (Math.random() * 2 - 1) * 1.9 * (1 - t);
+              }
+              ch[i] = sample;
+            }
+            return buf;
+          };
+          this.whooshBuffers = [buildWhoosh(), buildWhoosh()];
+          this.explosionBuffers = [buildExplosion(false), buildExplosion(false), buildExplosion(false)];
+          this.crackleBuffers = [buildExplosion(true), buildExplosion(true), buildExplosion(true)];
+        }
+
         // Efecto espacial sutil de lanzamiento
         playLaunchWhoosh(panX = 0, scale = 1) {
-          if (!this.enabled || !this.ctx) return;
+          if (!this.enabled || !this.ctx || !this.whooshBuffers) return;
           const now = this.ctx.currentTime;
           const dur = 0.42;
-          const bufSize = Math.floor(this.ctx.sampleRate * dur);
-          const buf = this.ctx.createBuffer(1, bufSize, this.ctx.sampleRate);
-          const data = buf.getChannelData(0);
-          for (let i = 0; i < bufSize; i++) {
-            data[i] = (Math.random() * 2 - 1) * Math.sin((i / bufSize) * Math.PI);
-          }
 
           const src = this.ctx.createBufferSource();
-          src.buffer = buf;
+          src.buffer = pick(this.whooshBuffers);
+          src.playbackRate.value = rand(0.94, 1.07);
 
           const bp = this.ctx.createBiquadFilter();
           bp.type = 'bandpass';
@@ -986,7 +1019,7 @@
 
         // Explosión cinematográfica lejana y noble (grave cálido + destello cristalino)
         playExplosion(panX = 0, scale = 1, depth = 1, hasCrackle = false) {
-          if (!this.enabled || !this.ctx) return;
+          if (!this.enabled || !this.ctx || !this.explosionBuffers) return;
           // Retardo natural por distancia acústica
           const acousticDelay = clamp((1.15 - depth) * 0.22, 0.02, 0.24);
           const now = this.ctx.currentTime + acousticDelay;
@@ -1008,22 +1041,11 @@
           subOsc.start(now);
           subOsc.stop(now + 0.7);
 
-          // 2. Soplo atmosférico filtrado
+          // 2. Soplo atmosférico filtrado (reutiliza buffers pregenerados sin asignaciones en runtime)
           const dur = 0.75;
-          const len = Math.floor(this.ctx.sampleRate * dur);
-          const noiseBuf = this.ctx.createBuffer(1, len, this.ctx.sampleRate);
-          const ch = noiseBuf.getChannelData(0);
-          for (let i = 0; i < len; i++) {
-            const t = i / len;
-            let sample = (Math.random() * 2 - 1) * Math.pow(1 - t, 2.2);
-            if (hasCrackle && t > 0.18 && Math.random() < 0.018) {
-              sample += (Math.random() * 2 - 1) * 1.9 * (1 - t);
-            }
-            ch[i] = sample;
-          }
-
           const noiseSrc = this.ctx.createBufferSource();
-          noiseSrc.buffer = noiseBuf;
+          noiseSrc.buffer = pick(hasCrackle ? this.crackleBuffers : this.explosionBuffers);
+          noiseSrc.playbackRate.value = rand(0.93, 1.08);
 
           const lp = this.ctx.createBiquadFilter();
           lp.type = 'lowpass';
@@ -1189,12 +1211,12 @@
         precision highp float;
         varying vec2 vUv;
 
-        uniform vec2 uResolution;
+        uniform float uAspect;
         uniform float uTime;
         uniform float uIntroFade;
         uniform float uStoryMood;
         uniform vec2 uParallax;
-        uniform vec4 uLights[8];       // xy: uv pos, z: radius, w: intensity
+        uniform vec4 uLights[8];       // xy: uv pos, z: radius, w: intensity (ordenado desc)
         uniform vec3 uLightColors[8];  // rgb
 
         float hash21(vec2 p) {
@@ -1227,16 +1249,19 @@
         }
 
         float starLayer(vec2 uv, float scale, float seed, float time) {
-          vec2 gv = fract(uv * scale) - 0.5;
-          vec2 id = floor(uv * scale) + seed;
+          vec2 p = uv * scale;
+          vec2 gv = fract(p) - 0.5;
+          vec2 id = floor(p) + seed;
           float n = hash21(id);
           if (n < 0.86) return 0.0;
           vec2 offset = (vec2(hash21(id + 1.3), hash21(id + 7.9)) - 0.5) * 0.68;
-          float d = length(gv - offset);
-          float twinkle = 0.65 + 0.35 * sin(time * (1.2 + fract(n * 31.7) * 2.6) + n * 62.8);
+          vec2 delta = gv - offset;
           float size = mix(0.018, 0.048, fract(n * 19.3));
-          float star = smoothstep(size, 0.0, d) * twinkle;
-          return star * smoothstep(0.86, 0.995, n);
+          float d2 = dot(delta, delta);
+          if (d2 >= size * size) return 0.0;
+          float d = sqrt(d2);
+          float twinkle = 0.65 + 0.35 * sin(time * (1.2 + fract(n * 31.7) * 2.6) + n * 62.8);
+          return smoothstep(size, 0.0, d) * twinkle * smoothstep(0.86, 0.995, n);
         }
 
         // Silueta lejana en dos planos para profundidad cinematográfica
@@ -1265,21 +1290,25 @@
           col = mix(col, zenith, smoothstep(0.42, 1.0, h));
 
           // Matiz violeta delicado en nubes altas laterales
-          float violetZone = exp(-pow((h - 0.26) * 3.1, 2.0)) * (0.45 + 0.55 * sin(uv.x * 3.14159));
+          float vz = (h - 0.26) * 3.1;
+          float violetZone = exp(-vz * vz) * (0.45 + 0.55 * sin(uv.x * 3.14159));
           col += violetTint * violetZone * (0.34 + 0.38 * uStoryMood);
 
           // Resplandor cálido lejano en el horizonte conforme avanza la celebración
           float warmHorizon = exp(-max(0.0, h) * 8.5) * (0.20 + 0.45 * uStoryMood);
           col += vec3(0.11, 0.065, 0.045) * warmHorizon;
 
-          // Estrellas sutiles con paralaje
-          vec2 starUv = vec2(uv.x * aspect, uv.y) + uParallax * 0.012;
-          float stars = 0.0;
-          stars += starLayer(starUv, 18.0, 11.0, uTime) * 0.95;
-          stars += starLayer(starUv, 34.0, 47.0, uTime * 0.9) * 0.55;
-          stars += starLayer(starUv, 62.0, 93.0, uTime * 0.75) * 0.28;
-          float starFade = smoothstep(0.16, 0.52, uv.y);
-          col += vec3(0.84, 0.90, 1.0) * stars * starFade * (0.35 + 0.65 * uIntroFade);
+          // Estrellas sutiles con paralaje (omite evaluación bajo el umbral visible)
+          if (uv.y > 0.16) {
+            vec2 starUv = vec2(uv.x * aspect, uv.y) + uParallax * 0.012;
+            float stars = starLayer(starUv, 18.0, 11.0, uTime) * 0.95
+                        + starLayer(starUv, 34.0, 47.0, uTime * 0.9) * 0.55
+                        + starLayer(starUv, 62.0, 93.0, uTime * 0.75) * 0.28;
+            if (stars > 0.0) {
+              float starFade = smoothstep(0.16, 0.52, uv.y);
+              col += vec3(0.84, 0.90, 1.0) * stars * starFade * (0.35 + 0.65 * uIntroFade);
+            }
+          }
 
           // Neblina atmosférica muy sutil en movimiento
           vec2 mistUv = vec2(uv.x * aspect * 1.35 + uTime * 0.008, uv.y * 2.6 - uTime * 0.003);
@@ -1306,23 +1335,21 @@
           // Iluminación ambiental y dispersión volumétrica provocada por cada fuego artificial activo
           for (int i = 0; i < 8; i++) {
             vec4 L = uLights[i];
-            if (L.w > 0.001) {
-              vec2 diff = vec2((uv.x - L.x) * aspect, uv.y - L.y);
-              float dist = length(diff);
-              float normD = dist / max(0.08, L.z);
-              float scatter = exp(-normD * 2.1) * (0.62 + 0.58 * mist);
-              float wideAmb = exp(-normD * 0.75) * 0.22;
-              // Haces radiales sutiles a través de la neblina alrededor de grandes explosiones
-              float rayNoise = 0.82 + 0.18 * sin(atan(diff.y, diff.x) * 9.0 + mist * 5.0);
-              col += uLightColors[i] * L.w * (scatter * rayNoise + wideAmb) * 0.52;
-            }
+            if (L.w <= 0.001) break;
+            vec2 diff = vec2((uv.x - L.x) * aspect, uv.y - L.y);
+            float dist = length(diff);
+            float normD = dist / max(0.08, L.z);
+            float scatter = exp(-normD * 2.1) * (0.62 + 0.58 * mist);
+            float wideAmb = exp(-normD * 0.75) * 0.22;
+            float rayNoise = 0.82 + 0.18 * sin(atan(diff.y, diff.x) * 9.0 + mist * 5.0);
+            col += uLightColors[i] * L.w * (scatter * rayNoise + wideAmb) * 0.52;
           }
 
           return col * (0.18 + 0.82 * uIntroFade);
         }
 
         void main() {
-          float aspect = uResolution.x / max(1.0, uResolution.y);
+          float aspect = uAspect;
           vec2 uv = vUv;
           float waterLine = 0.118;
 
@@ -1346,8 +1373,9 @@
               // Pequeñas luces cálidas muy distantes en la costa
               float citySeed = floor((xCoord + 10.0) * 190.0);
               float spark = hash21(vec2(citySeed, 4.2));
-              float shoreBand = exp(-pow((uv.y - waterLine - 0.0035) * 420.0, 2.0));
               if (spark > 0.945) {
+                float sb = (uv.y - waterLine - 0.0035) * 420.0;
+                float shoreBand = exp(-sb * sb);
                 float tw = 0.7 + 0.3 * sin(uTime * 2.5 + spark * 90.0);
                 vec3 lamp = mix(vec3(1.0, 0.74, 0.42), vec3(0.65, 0.82, 1.0), fract(spark * 13.7));
                 nearCol += lamp * shoreBand * tw * 0.38 * uIntroFade;
@@ -1374,10 +1402,12 @@
             // Columnas luminosas de reflejo de cada explosión sobre las ondas del agua
             for (int i = 0; i < 8; i++) {
               vec4 L = uLights[i];
-              if (L.w > 0.001 && L.y > waterLine) {
+              if (L.w <= 0.001) break;
+              if (L.y > waterLine) {
                 float dx = abs((uv.x - L.x + wave * 0.009 * (0.35 + depth)) * aspect);
                 float spread = mix(0.010, 0.075, depth) + L.z * 0.08;
-                float colStreak = exp(-pow(dx / spread, 2.0));
+                float ds = dx / spread;
+                float colStreak = exp(-ds * ds);
                 float vFade = exp(-abs(L.y - waterLine) * 1.35) * (1.0 - depth * 0.35);
                 float shimmer = 0.62 + 0.38 * sin(uv.y * 280.0 + uTime * 4.5 + float(i) * 2.3);
                 color += uLightColors[i] * L.w * colStreak * vFade * shimmer * 0.68;
@@ -1441,29 +1471,30 @@
 
         void main() {
           float r2 = dot(vLocal, vLocal);
-          if (r2 > 1.0) discard;
-          float r = sqrt(r2);
+          if (r2 >= 1.0) discard;
 
           vec3 col = vColor.rgb;
           float alpha = vColor.a;
 
           if (vType < 0.5) {
             // Tipo 0: Estrella incandescente / estela luminosa HDR
-            float core = exp(-r * r * 14.0);
-            float glow = pow(max(0.0, 1.0 - r), 2.2);
+            float r = sqrt(r2);
+            float core = exp(-r2 * 14.0);
+            float glow = pow(1.0 - r, 2.2);
             vec3 hdrCol = col * (glow * 1.15) + (col * 0.55 + vec3(0.65)) * core * 1.75;
-            gl_FragColor = vec4(hdrCol * alpha, alpha * glow);
+            gl_FragColor = vec4(hdrCol * alpha, 1.0);
           } else if (vType < 1.5) {
             // Tipo 1: Disco Bokeh óptico (profundidad de campo simulada)
+            float r = sqrt(r2);
             float edge = smoothstep(1.0, 0.76, r);
             float rim = smoothstep(0.52, 0.86, r) * 0.42 + 0.58;
-            gl_FragColor = vec4(col * edge * rim * alpha, alpha * edge);
+            gl_FragColor = vec4(col * edge * rim * alpha, 1.0);
           } else {
             // Tipo 2: Resplandor y destello anamórfico de explosión
             float streak = exp(-abs(vLocal.y) * 9.5) * pow(max(0.0, 1.0 - abs(vLocal.x)), 1.7);
-            float radial = exp(-r * r * 6.5) * 0.65;
+            float radial = exp(-r2 * 6.5) * 0.65;
             float val = streak + radial;
-            gl_FragColor = vec4((col + vec3(0.32) * streak) * val * alpha, alpha * val);
+            gl_FragColor = vec4((col + vec3(0.32) * streak) * val * alpha, 1.0);
           }
         }
       `;
@@ -1561,6 +1592,8 @@
 
           const gl = this.gl;
           this.instExt = this.isWebGL2 ? null : gl.getExtension('ANGLE_instanced_arrays');
+          this.vaoExt = this.isWebGL2 ? null : gl.getExtension('OES_vertex_array_object');
+          this.useVAO = this.isWebGL2 || Boolean(this.vaoExt);
           this.useFloatFBO = false;
           if (this.isWebGL2 && gl.getExtension('EXT_color_buffer_float')) {
             this.useFloatFBO = true;
@@ -1570,6 +1603,8 @@
           this.floatsPerInstance = 11; // pos(2), vel(2), color(4), params(3)
           this.instanceData = new Float32Array(this.maxInstances * this.floatsPerInstance);
           this.instanceCount = 0;
+          this.aspect = 16 / 9;
+          this.invAspect = 9 / 16;
 
           this._initPrograms();
           this._initBuffers();
@@ -1588,11 +1623,12 @@
           return sh;
         }
 
-        _link(vsSrc, fsSrc) {
+        _link(vsSrc, fsSrc, bindPosZero = false) {
           const gl = this.gl;
           const p = gl.createProgram();
           gl.attachShader(p, this._compile(gl.VERTEX_SHADER, vsSrc));
           gl.attachShader(p, this._compile(gl.FRAGMENT_SHADER, fsSrc));
+          if (bindPosZero) gl.bindAttribLocation(p, 0, 'aPos');
           gl.linkProgram(p);
           if (!gl.getProgramParameter(p, gl.LINK_STATUS)) {
             console.error('Program link error:', gl.getProgramInfoLog(p));
@@ -1600,17 +1636,29 @@
           return p;
         }
 
+        _createVAO() {
+          return this.isWebGL2 ? this.gl.createVertexArray() : this.vaoExt.createVertexArrayOES();
+        }
+
+        _bindVAO(vao) {
+          if (this.isWebGL2) {
+            this.gl.bindVertexArray(vao);
+          } else if (this.vaoExt) {
+            this.vaoExt.bindVertexArrayOES(vao);
+          }
+        }
+
         _initPrograms() {
           const gl = this.gl;
-          this.progEnv = this._link(VS_FULLSCREEN, FS_ENVIRONMENT);
-          this.progParticles = this._link(VS_PARTICLES, FS_PARTICLES);
-          this.progBright = this._link(VS_FULLSCREEN, FS_BRIGHT);
-          this.progBlur = this._link(VS_FULLSCREEN, FS_BLUR);
-          this.progComp = this._link(VS_FULLSCREEN, FS_COMPOSITE);
+          this.progEnv = this._link(VS_FULLSCREEN, FS_ENVIRONMENT, true);
+          this.progParticles = this._link(VS_PARTICLES, FS_PARTICLES, false);
+          this.progBright = this._link(VS_FULLSCREEN, FS_BRIGHT, true);
+          this.progBlur = this._link(VS_FULLSCREEN, FS_BLUR, true);
+          this.progComp = this._link(VS_FULLSCREEN, FS_COMPOSITE, true);
 
           this.uEnv = {
             aPos: gl.getAttribLocation(this.progEnv, 'aPos'),
-            uResolution: gl.getUniformLocation(this.progEnv, 'uResolution'),
+            uAspect: gl.getUniformLocation(this.progEnv, 'uAspect'),
             uTime: gl.getUniformLocation(this.progEnv, 'uTime'),
             uIntroFade: gl.getUniformLocation(this.progEnv, 'uIntroFade'),
             uStoryMood: gl.getUniformLocation(this.progEnv, 'uStoryMood'),
@@ -1646,6 +1694,17 @@
             uBloom2: gl.getUniformLocation(this.progComp, 'uBloom2'),
             uTime: gl.getUniformLocation(this.progComp, 'uTime')
           };
+
+          // Configurar unidades de textura estáticas una sola vez
+          gl.useProgram(this.progBright);
+          gl.uniform1i(this.uBright.uTex, 0);
+          gl.useProgram(this.progBlur);
+          gl.uniform1i(this.uBlur.uTex, 0);
+          gl.useProgram(this.progComp);
+          gl.uniform1i(this.uComp.uScene, 0);
+          gl.uniform1i(this.uComp.uBloom1, 1);
+          gl.uniform1i(this.uComp.uBloom2, 2);
+          gl.useProgram(null);
         }
 
         _initBuffers() {
@@ -1656,7 +1715,39 @@
 
           this.instanceVBO = gl.createBuffer();
           gl.bindBuffer(gl.ARRAY_BUFFER, this.instanceVBO);
-          gl.bufferData(gl.ARRAY_BUFFER, this.instanceData.byteLength, gl.DYNAMIC_DRAW);
+          gl.bufferData(gl.ARRAY_BUFFER, this.instanceData.byteLength, gl.STREAM_DRAW);
+
+          if (this.useVAO) {
+            // VAO compartido para todos los pases fullscreen (aPos fijo en ubicación 0)
+            this.quadVAO = this._createVAO();
+            this._bindVAO(this.quadVAO);
+            gl.bindBuffer(gl.ARRAY_BUFFER, this.quadVBO);
+            gl.enableVertexAttribArray(0);
+            gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0);
+
+            // VAO instanciado para partículas (elimina ~35 llamadas de estado GL por fotograma)
+            if (this.isWebGL2 || this.instExt) {
+              this.particleVAO = this._createVAO();
+              this._bindVAO(this.particleVAO);
+              gl.bindBuffer(gl.ARRAY_BUFFER, this.quadVBO);
+              gl.enableVertexAttribArray(this.uPart.aCorner);
+              gl.vertexAttribPointer(this.uPart.aCorner, 2, gl.FLOAT, false, 0, 0);
+              this._setDivisor(this.uPart.aCorner, 0);
+
+              gl.bindBuffer(gl.ARRAY_BUFFER, this.instanceVBO);
+              const stride = this.floatsPerInstance * 4;
+              const bindInst = (loc, size, offsetBytes) => {
+                gl.enableVertexAttribArray(loc);
+                gl.vertexAttribPointer(loc, size, gl.FLOAT, false, stride, offsetBytes);
+                this._setDivisor(loc, 1);
+              };
+              bindInst(this.uPart.aPos, 2, 0);
+              bindInst(this.uPart.aVel, 2, 8);
+              bindInst(this.uPart.aColor, 4, 16);
+              bindInst(this.uPart.aParams, 3, 32);
+            }
+            this._bindVAO(null);
+          }
         }
 
         _createFBO(w, h) {
@@ -1708,15 +1799,23 @@
           this.uiScale = clamp(minDim / 840, 0.60, 1.18);
           this.cssW = cssW;
           this.cssH = cssH;
+          this.aspect = cssW / cssH;
+          this.invAspect = 1 / Math.max(0.34, this.aspect);
 
           if (this.width === w && this.height === h) return;
           this.width = w;
           this.height = h;
           this.dpr = dpr;
+          this.spriteScale = (this.uiScale || 1) * dpr;
           this.canvas.width = w;
           this.canvas.height = h;
 
-          Object.values(this.fbos).forEach((f) => this._disposeFBO(f));
+          // Liberar solo FBOs únicos (bloom1 reutiliza bright)
+          this._disposeFBO(this.fbos.scene);
+          this._disposeFBO(this.fbos.bright);
+          this._disposeFBO(this.fbos.ping1);
+          this._disposeFBO(this.fbos.ping2);
+          this._disposeFBO(this.fbos.bloom2);
 
           const w2 = Math.max(2, w >> 1), h2 = Math.max(2, h >> 1);
           const w4 = Math.max(2, w >> 2), h4 = Math.max(2, h >> 2);
@@ -1724,7 +1823,7 @@
           this.fbos.scene = this._createFBO(w, h);
           this.fbos.bright = this._createFBO(w2, h2);
           this.fbos.ping1 = this._createFBO(w2, h2);
-          this.fbos.bloom1 = this._createFBO(w2, h2);
+          this.fbos.bloom1 = this.fbos.bright; // Reutilizado tras el pase horizontal a ping1 (ahorra 1 FBO HDR)
           this.fbos.ping2 = this._createFBO(w4, h4);
           this.fbos.bloom2 = this._createFBO(w4, h4);
         }
@@ -1745,13 +1844,17 @@
           d[o + 5] = g;
           d[o + 6] = b;
           d[o + 7] = a;
-          d[o + 8] = sizeRelativeUnits * (this.uiScale || 1) * this.dpr;
+          d[o + 8] = sizeRelativeUnits * this.spriteScale;
           d[o + 9] = type;
           d[o + 10] = stretch;
           this.instanceCount++;
         }
 
         _bindFullscreenQuad(attribLoc) {
+          if (this.useVAO) {
+            this._bindVAO(this.quadVAO);
+            return;
+          }
           const gl = this.gl;
           gl.bindBuffer(gl.ARRAY_BUFFER, this.quadVBO);
           gl.enableVertexAttribArray(attribLoc);
@@ -1778,7 +1881,7 @@
 
           gl.useProgram(this.progEnv);
           this._bindFullscreenQuad(this.uEnv.aPos);
-          gl.uniform2f(this.uEnv.uResolution, this.width, this.height);
+          gl.uniform1f(this.uEnv.uAspect, this.aspect);
           gl.uniform1f(this.uEnv.uTime, envState.time);
           gl.uniform1f(this.uEnv.uIntroFade, envState.introFade);
           gl.uniform1f(this.uEnv.uStoryMood, envState.storyMood);
@@ -1795,65 +1898,68 @@
             gl.useProgram(this.progParticles);
             gl.uniform2f(this.uPart.uResolution, this.width, this.height);
 
-            gl.bindBuffer(gl.ARRAY_BUFFER, this.quadVBO);
-            gl.enableVertexAttribArray(this.uPart.aCorner);
-            gl.vertexAttribPointer(this.uPart.aCorner, 2, gl.FLOAT, false, 0, 0);
-            this._setDivisor(this.uPart.aCorner, 0);
-
-            gl.bindBuffer(gl.ARRAY_BUFFER, this.instanceVBO);
-            gl.bufferSubData(
-              gl.ARRAY_BUFFER,
-              0,
-              this.instanceData.subarray(0, this.instanceCount * this.floatsPerInstance)
-            );
-
-            const stride = this.floatsPerInstance * 4;
-            const bindInst = (loc, size, offsetBytes) => {
-              gl.enableVertexAttribArray(loc);
-              gl.vertexAttribPointer(loc, size, gl.FLOAT, false, stride, offsetBytes);
-              this._setDivisor(loc, 1);
-            };
-
-            bindInst(this.uPart.aPos, 2, 0);
-            bindInst(this.uPart.aVel, 2, 8);
-            bindInst(this.uPart.aColor, 4, 16);
-            bindInst(this.uPart.aParams, 3, 32);
-
-            if (this.isWebGL2) {
-              gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 4, this.instanceCount);
+            const floatCount = this.instanceCount * this.floatsPerInstance;
+            if (this.useVAO && this.particleVAO) {
+              this._bindVAO(this.particleVAO);
+              gl.bindBuffer(gl.ARRAY_BUFFER, this.instanceVBO);
+              if (this.isWebGL2) {
+                gl.bufferSubData(gl.ARRAY_BUFFER, 0, this.instanceData, 0, floatCount);
+                gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 4, this.instanceCount);
+              } else {
+                gl.bufferSubData(gl.ARRAY_BUFFER, 0, this.instanceData.subarray(0, floatCount));
+                this.instExt.drawArraysInstancedANGLE(gl.TRIANGLE_STRIP, 0, 4, this.instanceCount);
+              }
             } else {
-              this.instExt.drawArraysInstancedANGLE(gl.TRIANGLE_STRIP, 0, 4, this.instanceCount);
-            }
+              gl.bindBuffer(gl.ARRAY_BUFFER, this.quadVBO);
+              gl.enableVertexAttribArray(this.uPart.aCorner);
+              gl.vertexAttribPointer(this.uPart.aCorner, 2, gl.FLOAT, false, 0, 0);
+              this._setDivisor(this.uPart.aCorner, 0);
 
-            // Restaurar divisores y atributos para los pases de pantalla completa
-            this._setDivisor(this.uPart.aPos, 0);
-            this._setDivisor(this.uPart.aVel, 0);
-            this._setDivisor(this.uPart.aColor, 0);
-            this._setDivisor(this.uPart.aParams, 0);
-            gl.disableVertexAttribArray(this.uPart.aCorner);
-            gl.disableVertexAttribArray(this.uPart.aPos);
-            gl.disableVertexAttribArray(this.uPart.aVel);
-            gl.disableVertexAttribArray(this.uPart.aColor);
-            gl.disableVertexAttribArray(this.uPart.aParams);
+              gl.bindBuffer(gl.ARRAY_BUFFER, this.instanceVBO);
+              gl.bufferSubData(gl.ARRAY_BUFFER, 0, this.instanceData.subarray(0, floatCount));
+
+              const stride = this.floatsPerInstance * 4;
+              const bindInst = (loc, size, offsetBytes) => {
+                gl.enableVertexAttribArray(loc);
+                gl.vertexAttribPointer(loc, size, gl.FLOAT, false, stride, offsetBytes);
+                this._setDivisor(loc, 1);
+              };
+
+              bindInst(this.uPart.aPos, 2, 0);
+              bindInst(this.uPart.aVel, 2, 8);
+              bindInst(this.uPart.aColor, 4, 16);
+              bindInst(this.uPart.aParams, 3, 32);
+
+              this.instExt.drawArraysInstancedANGLE(gl.TRIANGLE_STRIP, 0, 4, this.instanceCount);
+
+              this._setDivisor(this.uPart.aPos, 0);
+              this._setDivisor(this.uPart.aVel, 0);
+              this._setDivisor(this.uPart.aColor, 0);
+              this._setDivisor(this.uPart.aParams, 0);
+              gl.disableVertexAttribArray(this.uPart.aCorner);
+              gl.disableVertexAttribArray(this.uPart.aPos);
+              gl.disableVertexAttribArray(this.uPart.aVel);
+              gl.disableVertexAttribArray(this.uPart.aColor);
+              gl.disableVertexAttribArray(this.uPart.aParams);
+            }
           }
 
           /* --- PASO 3: Extracción y pirámide de Bloom --- */
           gl.disable(gl.BLEND);
+          if (this.useVAO) this._bindVAO(this.quadVAO);
 
           // Bright pass
           gl.bindFramebuffer(gl.FRAMEBUFFER, this.fbos.bright.fb);
           gl.viewport(0, 0, this.fbos.bright.w, this.fbos.bright.h);
           gl.useProgram(this.progBright);
-          this._bindFullscreenQuad(this.uBright.aPos);
+          if (!this.useVAO) this._bindFullscreenQuad(this.uBright.aPos);
           gl.activeTexture(gl.TEXTURE0);
           gl.bindTexture(gl.TEXTURE_2D, this.fbos.scene.tex);
-          gl.uniform1i(this.uBright.uTex, 0);
           gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
 
           // Blur Nivel 1 (media resolución: corona luminosa cercana)
           gl.useProgram(this.progBlur);
-          this._bindFullscreenQuad(this.uBlur.aPos);
-          gl.uniform1i(this.uBlur.uTex, 0);
+          if (!this.useVAO) this._bindFullscreenQuad(this.uBlur.aPos);
 
           gl.bindFramebuffer(gl.FRAMEBUFFER, this.fbos.ping1.fb);
           gl.viewport(0, 0, this.fbos.ping1.w, this.fbos.ping1.h);
@@ -1882,19 +1988,16 @@
           gl.bindFramebuffer(gl.FRAMEBUFFER, null);
           gl.viewport(0, 0, this.width, this.height);
           gl.useProgram(this.progComp);
-          this._bindFullscreenQuad(this.uComp.aPos);
+          if (!this.useVAO) this._bindFullscreenQuad(this.uComp.aPos);
 
           gl.activeTexture(gl.TEXTURE0);
           gl.bindTexture(gl.TEXTURE_2D, this.fbos.scene.tex);
-          gl.uniform1i(this.uComp.uScene, 0);
 
           gl.activeTexture(gl.TEXTURE1);
           gl.bindTexture(gl.TEXTURE_2D, this.fbos.bloom1.tex);
-          gl.uniform1i(this.uComp.uBloom1, 1);
 
           gl.activeTexture(gl.TEXTURE2);
           gl.bindTexture(gl.TEXTURE_2D, this.fbos.bloom2.tex);
-          gl.uniform1i(this.uComp.uBloom2, 2);
 
           gl.uniform1f(this.uComp.uTime, envState.time);
           gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
@@ -1904,18 +2007,55 @@
       /* ============================================================================
          4. SISTEMA FÍSICO DE FUEGOS ARTIFICIALES, PARTÍCULAS Y LUCES AMBIENTALES
          ============================================================================ */
+      const MAX_SPARKS = 22500;
+      const POW_LUT_SIZE = 256;
+      const POW_145_LUT = new Float32Array(POW_LUT_SIZE + 1);
+      for (let i = 0; i <= POW_LUT_SIZE; i++) {
+        POW_145_LUT[i] = Math.pow(1 - i / POW_LUT_SIZE, 1.45);
+      }
+
       class FireworkDirector {
-        constructor(audio) {
+        constructor(audio, renderer) {
           this.audio = audio;
+          this.renderer = renderer;
           this.rockets = [];
-          this.sparks = [];
           this.flashes = [];
           this.ambientMotes = [];
           this.lightsFlat = new Float32Array(8 * 4);
           this.colorsFlat = new Float32Array(8 * 3);
+          this.lightCount = 0;
 
-          // Pool de chispas para evitar presión sobre el recolector de basura (GC)
-          this.sparkPool = [];
+          // Almacenamiento Structure-of-Arrays (SoA) contiguo: cero asignaciones de objetos y cero GC por fotograma
+          this.sparkCount = 0;
+          this.sx = new Float32Array(MAX_SPARKS);
+          this.sy = new Float32Array(MAX_SPARKS);
+          this.svx = new Float32Array(MAX_SPARKS);
+          this.svy = new Float32Array(MAX_SPARKS);
+          this.sDrag = new Float32Array(MAX_SPARKS);
+          this.sGrav = new Float32Array(MAX_SPARKS);
+          this.sr = new Float32Array(MAX_SPARKS);
+          this.sg = new Float32Array(MAX_SPARKS);
+          this.sb = new Float32Array(MAX_SPARKS);
+          this.sr2 = new Float32Array(MAX_SPARKS);
+          this.sg2 = new Float32Array(MAX_SPARKS);
+          this.sb2 = new Float32Array(MAX_SPARKS);
+          this.sSize = new Float32Array(MAX_SPARKS);
+          this.sAlpha = new Float32Array(MAX_SPARKS);
+          this.sAge = new Float32Array(MAX_SPARKS);
+          this.sLife = new Float32Array(MAX_SPARKS);
+          this.sInvLife = new Float32Array(MAX_SPARKS);
+          this.sTrailRate = new Float32Array(MAX_SPARKS);
+          this.sTrailAcc = new Float32Array(MAX_SPARKS);
+          this.sTrailLife = new Float32Array(MAX_SPARKS);
+          this.sTrailSize = new Float32Array(MAX_SPARKS);
+          this.sStrobe = new Float32Array(MAX_SPARKS);
+          this.sPhase = new Float32Array(MAX_SPARKS);
+          this.sStretch = new Float32Array(MAX_SPARKS);
+          this.sSplitAt = new Float32Array(MAX_SPARKS);
+          this.sTurb = new Float32Array(MAX_SPARKS);
+          this.sType = new Uint8Array(MAX_SPARKS);
+          this.sFlags = new Uint8Array(MAX_SPARKS); // bit 0: emberAfter, bit 1: hasSplit
+
           this._initAmbientMotes();
         }
 
@@ -1969,56 +2109,118 @@
         }
 
         clearFireworks() {
-          while (this.sparks.length) {
-            this.sparkPool.push(this.sparks.pop());
-          }
+          this.sparkCount = 0;
           this.rockets.length = 0;
           this.flashes.length = 0;
         }
 
-        _allocSpark() {
-          return this.sparkPool.length > 0 ? this.sparkPool.pop() : {};
+        _spawnSpark(
+          x, y, vx, vy, drag, gravity,
+          r, g, b, r2, g2, b2,
+          size, alpha, life,
+          trailRate, trailLife, trailSize,
+          strobe, stretch, turb,
+          splitAt, emberAfter, isTrail
+        ) {
+          const cap = isTrail ? 15500 : MAX_SPARKS;
+          const idx = this.sparkCount;
+          if (idx >= cap) return;
+          this.sparkCount = idx + 1;
+
+          this.sx[idx] = x;
+          this.sy[idx] = y;
+          this.svx[idx] = vx;
+          this.svy[idx] = vy;
+          this.sDrag[idx] = drag;
+          this.sGrav[idx] = gravity;
+          this.sr[idx] = r;
+          this.sg[idx] = g;
+          this.sb[idx] = b;
+          this.sr2[idx] = r2;
+          this.sg2[idx] = g2;
+          this.sb2[idx] = b2;
+          this.sSize[idx] = size;
+          this.sAlpha[idx] = alpha;
+          this.sAge[idx] = 0;
+          this.sLife[idx] = life;
+          this.sInvLife[idx] = 1 / life;
+          this.sTrailRate[idx] = trailRate;
+          this.sTrailAcc[idx] = 0;
+          this.sTrailLife[idx] = trailLife;
+          this.sTrailSize[idx] = trailSize;
+          this.sStrobe[idx] = strobe;
+          this.sPhase[idx] = Math.random() * 6.2831853;
+          this.sStretch[idx] = stretch;
+          this.sSplitAt[idx] = splitAt;
+          this.sTurb[idx] = turb;
+          this.sType[idx] = 0;
+          this.sFlags[idx] = emberAfter ? 1 : 0;
         }
 
-        _spawnSpark(opts) {
-          const cap = opts.isTrail ? 15500 : 22500;
-          if (this.sparks.length > cap) return;
-          const s = this._allocSpark();
-          s.x = opts.x;
-          s.y = opts.y;
-          s.vx = opts.vx;
-          s.vy = opts.vy;
-          s.drag = opts.drag ?? 2.1;
-          s.gravity = opts.gravity ?? 0.095;
-          s.r = opts.r;
-          s.g = opts.g;
-          s.b = opts.b;
-          s.r2 = opts.r2 ?? opts.r;
-          s.g2 = opts.g2 ?? opts.g;
-          s.b2 = opts.b2 ?? opts.b;
-          s.size = opts.size ?? 3.2;
-          s.alpha = opts.alpha ?? 1.0;
-          s.age = 0;
-          s.life = opts.life ?? 2.2;
-          s.trailRate = opts.trailRate ?? 0;
-          s.trailAcc = 0;
-          s.trailLife = opts.trailLife ?? 0.55;
-          s.trailSize = opts.trailSize ?? 1.8;
-          s.strobe = opts.strobe ?? 0;
-          s.phase = opts.phase ?? rand(0, 6.28);
-          s.stretch = opts.stretch ?? 16.0;
-          s.type = opts.type ?? 0;
-          s.splitAt = opts.splitAt ?? 0;
-          s.hasSplit = false;
-          s.emberAfter = opts.emberAfter ?? false;
-          s.turb = opts.turb ?? 0.012;
-          this.sparks.push(s);
+        _removeSpark(idx) {
+          const last = --this.sparkCount;
+          if (idx === last) return;
+          this.sx[idx] = this.sx[last];
+          this.sy[idx] = this.sy[last];
+          this.svx[idx] = this.svx[last];
+          this.svy[idx] = this.svy[last];
+          this.sDrag[idx] = this.sDrag[last];
+          this.sGrav[idx] = this.sGrav[last];
+          this.sr[idx] = this.sr[last];
+          this.sg[idx] = this.sg[last];
+          this.sb[idx] = this.sb[last];
+          this.sr2[idx] = this.sr2[last];
+          this.sg2[idx] = this.sg2[last];
+          this.sb2[idx] = this.sb2[last];
+          this.sSize[idx] = this.sSize[last];
+          this.sAlpha[idx] = this.sAlpha[last];
+          this.sAge[idx] = this.sAge[last];
+          this.sLife[idx] = this.sLife[last];
+          this.sInvLife[idx] = this.sInvLife[last];
+          this.sTrailRate[idx] = this.sTrailRate[last];
+          this.sTrailAcc[idx] = this.sTrailAcc[last];
+          this.sTrailLife[idx] = this.sTrailLife[last];
+          this.sTrailSize[idx] = this.sTrailSize[last];
+          this.sStrobe[idx] = this.sStrobe[last];
+          this.sPhase[idx] = this.sPhase[last];
+          this.sStretch[idx] = this.sStretch[last];
+          this.sSplitAt[idx] = this.sSplitAt[last];
+          this.sTurb[idx] = this.sTurb[last];
+          this.sType[idx] = this.sType[last];
+          this.sFlags[idx] = this.sFlags[last];
+        }
+
+        _resetLights() {
+          this.lightCount = 0;
+          this.lightsFlat.fill(0);
+          this.colorsFlat.fill(0);
+        }
+
+        _insertLight(x, y, radius, intensity, r, g, b) {
+          if (intensity <= 0.001) return;
+          const lf = this.lightsFlat;
+          const cf = this.colorsFlat;
+          let pos = this.lightCount;
+          if (pos >= 8) {
+            if (intensity <= lf[31]) return;
+            pos = 7;
+          } else {
+            this.lightCount = pos + 1;
+          }
+          while (pos > 0 && intensity > lf[(pos - 1) * 4 + 3]) {
+            const d4 = pos * 4, s4 = d4 - 4;
+            lf[d4] = lf[s4]; lf[d4 + 1] = lf[s4 + 1]; lf[d4 + 2] = lf[s4 + 2]; lf[d4 + 3] = lf[s4 + 3];
+            const d3 = pos * 3, s3 = d3 - 3;
+            cf[d3] = cf[s3]; cf[d3 + 1] = cf[s3 + 1]; cf[d3 + 2] = cf[s3 + 2];
+            pos--;
+          }
+          const o4 = pos * 4, o3 = pos * 3;
+          lf[o4] = x; lf[o4 + 1] = y; lf[o4 + 2] = radius; lf[o4 + 3] = intensity;
+          cf[o3] = r; cf[o3 + 1] = g; cf[o3 + 2] = b;
         }
 
         launch(cfg) {
-          const vw = Math.max(1, window.innerWidth);
-          const vh = Math.max(1, window.innerHeight);
-          const aspect = vw / vh;
+          const aspect = this.renderer.aspect || (Math.max(1, window.innerWidth) / Math.max(1, window.innerHeight));
           const isPortrait = aspect < 0.85;
 
           // En teléfonos verticales encuadramos los lanzamientos laterales un poco hacia adentro para que ninguna explosión se corte en los bordes
@@ -2069,11 +2271,12 @@
         }
 
         detonate(rk) {
-          const aspect = Math.max(1, window.innerWidth) / Math.max(1, window.innerHeight);
-          const invAspect = 1 / Math.max(0.34, aspect);
+          const aspect = this.renderer.aspect || (Math.max(1, window.innerWidth) / Math.max(1, window.innerHeight));
+          const invAspect = this.renderer.invAspect || (1 / Math.max(0.34, aspect));
           // Escala continua relativa a la proporción de pantalla (esferas redondas y encuadradas tanto en teléfono 9:20 como en monitor 16:9)
           const viewportScale = aspect < 1.0 ? clamp(0.54 + aspect * 0.38, 0.68, 0.92) : 1.0;
           const S = rk.scale * rk.depth * viewportScale;
+          const sqrtDepth = Math.sqrt(rk.depth);
           const pal = rk.palette;
           const cMain = pal[0];
           const cSec = pal[1] || pal[0];
@@ -2110,29 +2313,15 @@
               const vy = Math.sin(phi) * sinTheta * speed;
 
               const c = i % 5 === 0 ? cGold : cMain;
-              this._spawnSpark({
-                x: rk.x,
-                y: rk.y,
-                vx,
-                vy,
-                drag: 1.55,
-                gravity: 0.068,
-                r: Math.min(1.3, c[0] * 1.15),
-                g: Math.min(1.2, c[1] * 1.1),
-                b: c[2],
-                r2: 1.0,
-                g2: 0.62,
-                b2: 0.26,
-                size: rand(2.8, 4.4) * Math.sqrt(rk.depth),
-                life: rand(2.9, 4.4),
-                trailRate: 34,
-                trailLife: rand(0.75, 1.25),
-                trailSize: rand(1.5, 2.5) * Math.sqrt(rk.depth),
-                strobe: Math.random() < 0.35 ? rand(11, 18) : 0,
-                stretch: 0.036,
-                emberAfter: true,
-                turb: 0.018
-              });
+              this._spawnSpark(
+                rk.x, rk.y, vx, vy, 1.55, 0.068,
+                Math.min(1.3, c[0] * 1.15), Math.min(1.2, c[1] * 1.1), c[2],
+                1.0, 0.62, 0.26,
+                rand(2.8, 4.4) * sqrtDepth, 1.0, rand(2.9, 4.4),
+                34, rand(0.75, 1.25), rand(1.5, 2.5) * sqrtDepth,
+                Math.random() < 0.35 ? rand(11, 18) : 0, 0.036, 0.018,
+                0, true, false
+              );
             }
 
             // Corazón interior de destellos perlados
@@ -2140,26 +2329,23 @@
             for (let i = 0; i < innerCount; i++) {
               const ang = Math.random() * Math.PI * 2;
               const rad = Math.sqrt(Math.random()) * 0.11 * S;
-              this._spawnSpark({
-                x: rk.x,
-                y: rk.y,
-                vx: Math.cos(ang) * rad * invAspect,
-                vy: Math.sin(ang) * rad,
-                drag: 2.6,
-                gravity: 0.045,
-                r: 1.1,
-                g: 1.04,
-                b: 0.88,
-                size: rand(2.2, 3.6),
-                life: rand(1.6, 2.6),
-                strobe: rand(14, 22),
-                stretch: 0.022
-              });
+              this._spawnSpark(
+                rk.x, rk.y, Math.cos(ang) * rad * invAspect, Math.sin(ang) * rad, 2.6, 0.045,
+                1.1, 1.04, 0.88, 1.1, 1.04, 0.88,
+                rand(2.2, 3.6), 1.0, rand(1.6, 2.6),
+                0, 0.55, 1.8,
+                rand(14, 22), 0.022, 0.012,
+                0, false, false
+              );
             }
           } else if (rk.style === 'peony' || rk.style === 'chrysanthemum') {
             // Explosión esférica clásica con doble capa cromática y partículas residuales
             const isChrys = rk.style === 'chrysanthemum';
             const count = Math.floor((isChrys ? 145 : 120) * clamp(S, 0.65, 1.3));
+            const drag = isChrys ? 1.85 : 2.35;
+            const trRate = isChrys ? 26 : 14;
+            const trLife = isChrys ? 0.68 : 0.38;
+            const trSize = 1.7 * sqrtDepth;
             for (let i = 0; i < count; i++) {
               const u = Math.random() * 2 - 1;
               const phi = Math.random() * Math.PI * 2;
@@ -2169,28 +2355,15 @@
               const vy = Math.sin(phi) * sinTheta * speed;
               const col = Math.random() < 0.72 ? cMain : cSec;
 
-              this._spawnSpark({
-                x: rk.x,
-                y: rk.y,
-                vx,
-                vy,
-                drag: isChrys ? 1.85 : 2.35,
-                gravity: 0.082,
-                r: col[0] * 1.15,
-                g: col[1] * 1.15,
-                b: col[2] * 1.15,
-                r2: cGold[0],
-                g2: cGold[1],
-                b2: cGold[2],
-                size: rand(2.6, 4.1) * Math.sqrt(rk.depth),
-                life: rand(1.9, 3.0),
-                trailRate: isChrys ? 26 : 14,
-                trailLife: isChrys ? 0.68 : 0.38,
-                trailSize: 1.7 * Math.sqrt(rk.depth),
-                strobe: Math.random() < 0.28 ? rand(10, 17) : 0,
-                stretch: 0.032,
-                emberAfter: Math.random() < 0.55
-              });
+              this._spawnSpark(
+                rk.x, rk.y, vx, vy, drag, 0.082,
+                col[0] * 1.15, col[1] * 1.15, col[2] * 1.15,
+                cGold[0], cGold[1], cGold[2],
+                rand(2.6, 4.1) * sqrtDepth, 1.0, rand(1.9, 3.0),
+                trRate, trLife, trSize,
+                Math.random() < 0.28 ? rand(10, 17) : 0, 0.032, 0.012,
+                0, Math.random() < 0.55, false
+              );
             }
 
             // Pistilo central de otro matiz complementario
@@ -2200,21 +2373,15 @@
               const phi = Math.random() * Math.PI * 2;
               const sinTheta = Math.sqrt(1 - u * u);
               const speed = rand(0.08, 0.13) * S;
-              this._spawnSpark({
-                x: rk.x,
-                y: rk.y,
-                vx: Math.cos(phi) * sinTheta * speed * invAspect,
-                vy: Math.sin(phi) * sinTheta * speed,
-                drag: 2.5,
-                gravity: 0.065,
-                r: cGold[0] * 1.2,
-                g: cGold[1] * 1.2,
-                b: cGold[2] * 1.2,
-                size: rand(2.1, 3.3) * Math.sqrt(rk.depth),
-                life: rand(1.5, 2.3),
-                strobe: rand(13, 20),
-                stretch: 0.024
-              });
+              this._spawnSpark(
+                rk.x, rk.y, Math.cos(phi) * sinTheta * speed * invAspect, Math.sin(phi) * sinTheta * speed, 2.5, 0.065,
+                cGold[0] * 1.2, cGold[1] * 1.2, cGold[2] * 1.2,
+                cGold[0] * 1.2, cGold[1] * 1.2, cGold[2] * 1.2,
+                rand(2.1, 3.3) * sqrtDepth, 1.0, rand(1.5, 2.3),
+                0, 0.55, 1.8,
+                rand(13, 20), 0.024, 0.012,
+                0, false, false
+              );
             }
           } else if (rk.style === 'crossette') {
             // Cometas luminosos que se dividen en el aire en ramilletes delicados
@@ -2224,27 +2391,15 @@
               const phi = (i / arms) * Math.PI * 2 + rand(-0.08, 0.08);
               const sinTheta = Math.sqrt(1 - u * u * 0.7);
               const speed = rand(0.20, 0.26) * S;
-              this._spawnSpark({
-                x: rk.x,
-                y: rk.y,
-                vx: Math.cos(phi) * sinTheta * speed * invAspect,
-                vy: Math.sin(phi) * sinTheta * speed,
-                drag: 1.7,
-                gravity: 0.072,
-                r: cMain[0] * 1.25,
-                g: cMain[1] * 1.25,
-                b: cMain[2] * 1.25,
-                r2: cSec[0],
-                g2: cSec[1],
-                b2: cSec[2],
-                size: 4.0 * Math.sqrt(rk.depth),
-                life: 1.35,
-                trailRate: 30,
-                trailLife: 0.55,
-                trailSize: 2.0,
-                splitAt: rand(0.52, 0.72),
-                stretch: 0.034
-              });
+              this._spawnSpark(
+                rk.x, rk.y, Math.cos(phi) * sinTheta * speed * invAspect, Math.sin(phi) * sinTheta * speed, 1.7, 0.072,
+                cMain[0] * 1.25, cMain[1] * 1.25, cMain[2] * 1.25,
+                cSec[0], cSec[1], cSec[2],
+                4.0 * sqrtDepth, 1.0, 1.35,
+                30, 0.55, 2.0,
+                0, 0.034, 0.012,
+                rand(0.52, 0.72), false, false
+              );
             }
           } else if (rk.style === 'ring') {
             // Anillo celestial inclinado en 3D con núcleo dorado
@@ -2258,27 +2413,15 @@
               const ly = Math.sin(a) * 0.23 * S * squash;
               const rx = lx * cosT - ly * sinT;
               const ry = lx * sinT + ly * cosT;
-              this._spawnSpark({
-                x: rk.x,
-                y: rk.y,
-                vx: rx * invAspect,
-                vy: ry,
-                drag: 2.15,
-                gravity: 0.068,
-                r: cMain[0] * 1.2,
-                g: cMain[1] * 1.2,
-                b: cMain[2] * 1.2,
-                r2: cGold[0],
-                g2: cGold[1],
-                b2: cGold[2],
-                size: 3.5 * Math.sqrt(rk.depth),
-                life: rand(2.0, 2.7),
-                trailRate: 18,
-                trailLife: 0.48,
-                strobe: i % 2 === 0 ? 14 : 0,
-                stretch: 0.030,
-                emberAfter: true
-              });
+              this._spawnSpark(
+                rk.x, rk.y, rx * invAspect, ry, 2.15, 0.068,
+                cMain[0] * 1.2, cMain[1] * 1.2, cMain[2] * 1.2,
+                cGold[0], cGold[1], cGold[2],
+                3.5 * sqrtDepth, 1.0, rand(2.0, 2.7),
+                18, 0.48, 1.8,
+                i % 2 === 0 ? 14 : 0, 0.030, 0.012,
+                0, true, false
+              );
             }
             // Esfera interna suave de color secundario
             for (let i = 0; i < 48; i++) {
@@ -2286,37 +2429,29 @@
               const phi = Math.random() * Math.PI * 2;
               const st = Math.sqrt(1 - u * u);
               const sp = rand(0.09, 0.15) * S;
-              this._spawnSpark({
-                x: rk.x,
-                y: rk.y,
-                vx: Math.cos(phi) * st * sp * invAspect,
-                vy: Math.sin(phi) * st * sp,
-                drag: 2.4,
-                gravity: 0.065,
-                r: cSec[0] * 1.15,
-                g: cSec[1] * 1.15,
-                b: cSec[2] * 1.15,
-                size: 2.8 * Math.sqrt(rk.depth),
-                life: rand(1.6, 2.3),
-                trailRate: 12,
-                stretch: 0.026
-              });
+              this._spawnSpark(
+                rk.x, rk.y, Math.cos(phi) * st * sp * invAspect, Math.sin(phi) * st * sp, 2.4, 0.065,
+                cSec[0] * 1.15, cSec[1] * 1.15, cSec[2] * 1.15,
+                cSec[0] * 1.15, cSec[1] * 1.15, cSec[2] * 1.15,
+                2.8 * sqrtDepth, 1.0, rand(1.6, 2.3),
+                12, 0.55, 1.8,
+                0, 0.026, 0.012,
+                0, false, false
+              );
             }
           }
         }
 
         updateAndBuildSprites(dt, time, storyTime, renderer, parallax) {
-          const aspect = Math.max(1, window.innerWidth) / Math.max(1, window.innerHeight);
-          const invAspect = 1 / Math.max(0.34, aspect);
+          const invAspect = renderer.invAspect || (1 / Math.max(0.34, window.innerWidth / Math.max(1, window.innerHeight)));
 
           renderer.beginParticles();
-
-          // Lista temporal de luces dinámicas para iluminar cielo, neblina y agua
-          const activeLights = [];
+          this._resetLights();
 
           /* 1. Partículas luminosas ambientales y bokeh con paralaje */
-          for (let i = 0; i < this.ambientMotes.length; i++) {
-            const m = this.ambientMotes[i];
+          const motes = this.ambientMotes;
+          for (let i = 0; i < motes.length; i++) {
+            const m = motes[i];
             if (storyTime < m.bornDelay) continue;
 
             const fadeIn = smoothstep(m.bornDelay, m.bornDelay + 2.6, storyTime);
@@ -2351,6 +2486,7 @@
           }
 
           /* 2. Cohetes ascendentes con estela curva natural */
+          const invDt = 1 / Math.max(0.001, dt);
           for (let i = this.rockets.length - 1; i >= 0; i--) {
             const rk = this.rockets[i];
             rk.age += dt;
@@ -2365,29 +2501,27 @@
             rk.x = lerp(rk.startX, rk.targetX, ease) + wobble;
             rk.y = lerp(rk.startY, rk.targetY, ease);
 
-            const vx = (rk.x - rk.prevX) / Math.max(0.001, dt);
-            const vy = (rk.y - rk.prevY) / Math.max(0.001, dt);
+            const vx = (rk.x - rk.prevX) * invDt;
+            const vy = (rk.y - rk.prevY) * invDt;
+            const sqrtDepth = Math.sqrt(rk.depth);
 
             // Estela dorada de chispas ascendentes
             rk.trailAcc += dt * 78;
             while (rk.trailAcc >= 1) {
               rk.trailAcc -= 1;
               const j = Math.random();
-              this._spawnSpark({
-                x: lerp(rk.prevX, rk.x, j) + rand(-0.0015, 0.0015),
-                y: lerp(rk.prevY, rk.y, j) + rand(-0.0015, 0.0015),
-                vx: rand(-0.018, 0.018) * invAspect,
-                vy: rand(-0.035, -0.005),
-                drag: 3.2,
-                gravity: 0.06,
-                r: 1.05,
-                g: 0.80,
-                b: 0.44,
-                size: rand(1.5, 2.7) * Math.sqrt(rk.depth),
-                life: rand(0.28, 0.58),
-                stretch: 0.018,
-                isTrail: true
-              });
+              this._spawnSpark(
+                lerp(rk.prevX, rk.x, j) + rand(-0.0015, 0.0015),
+                lerp(rk.prevY, rk.y, j) + rand(-0.0015, 0.0015),
+                rand(-0.018, 0.018) * invAspect,
+                rand(-0.035, -0.005),
+                3.2, 0.06,
+                1.05, 0.80, 0.44, 1.05, 0.80, 0.44,
+                rand(1.5, 2.7) * sqrtDepth, 1.0, rand(0.28, 0.58),
+                0, 0.55, 1.8,
+                0, 0.018, 0.012,
+                0, false, true
+              );
             }
 
             // Cabeza incandescente del cometa
@@ -2400,20 +2534,12 @@
               1.05,
               0.68,
               0.95,
-              4.6 * Math.sqrt(rk.depth),
+              4.6 * sqrtDepth,
               0,
               0.032
             );
 
-            activeLights.push({
-              x: rk.x,
-              y: rk.y,
-              radius: 0.14,
-              intensity: 0.22 * rk.depth,
-              r: 1.0,
-              g: 0.76,
-              b: 0.42
-            });
+            this._insertLight(rk.x, rk.y, 0.14, 0.22 * rk.depth, 1.0, 0.76, 0.42);
 
             if (t >= 1) {
               this.detonate(rk);
@@ -2451,163 +2577,164 @@
               );
             }
 
-            activeLights.push({
-              x: fl.x,
-              y: fl.y,
-              radius: fl.radius * (0.85 + t * 0.45),
-              intensity: fl.intensity * env,
-              r: fl.r,
-              g: fl.g,
-              b: fl.b
-            });
+            this._insertLight(
+              fl.x, fl.y,
+              fl.radius * (0.85 + t * 0.45),
+              fl.intensity * env,
+              fl.r, fl.g, fl.b
+            );
           }
 
-          /* 4. Estrellas de fuegos artificiales, estelas y partículas residuales */
-          for (let i = this.sparks.length - 1; i >= 0; i--) {
-            const s = this.sparks[i];
-            s.age += dt;
-            if (s.age >= s.life || s.y < 0.112) {
+          /* 4. Estrellas de fuegos artificiales, estelas y partículas residuales (bucle SoA cache-friendly) */
+          const sx = this.sx, sy = this.sy, svx = this.svx, svy = this.svy;
+          const sDrag = this.sDrag, sGrav = this.sGrav;
+          const sr = this.sr, sg = this.sg, sb = this.sb;
+          const sr2 = this.sr2, sg2 = this.sg2, sb2 = this.sb2;
+          const sSize = this.sSize, sAlpha = this.sAlpha;
+          const sAge = this.sAge, sLife = this.sLife, sInvLife = this.sInvLife;
+          const sTrailRate = this.sTrailRate, sTrailAcc = this.sTrailAcc;
+          const sTrailLife = this.sTrailLife, sTrailSize = this.sTrailSize;
+          const sStrobe = this.sStrobe, sPhase = this.sPhase;
+          const sStretch = this.sStretch, sSplitAt = this.sSplitAt, sTurb = this.sTurb;
+          const sType = this.sType, sFlags = this.sFlags;
+          const timeTurb = time * 2.3;
+
+          for (let i = this.sparkCount - 1; i >= 0; i--) {
+            const age = sAge[i] + dt;
+            sAge[i] = age;
+            const y0 = sy[i];
+
+            if (age >= sLife[i] || y0 < 0.112) {
               // Al final de la explosión, dejar pequeñas partículas residuales que caen lentamente
-              if (s.emberAfter && s.y >= 0.15 && this.sparks.length < 8500) {
+              if ((sFlags[i] & 1) !== 0 && y0 >= 0.15 && this.sparkCount < 8500) {
+                const ex = sx[i], evx = svx[i] * 0.25;
                 const count = Math.random() < 0.55 ? 2 : 1;
                 for (let k = 0; k < count; k++) {
-                  this._spawnSpark({
-                    x: s.x + rand(-0.004, 0.004),
-                    y: s.y + rand(-0.004, 0.004),
-                    vx: s.vx * 0.25 + rand(-0.014, 0.014) * invAspect,
-                    vy: rand(-0.028, -0.006),
-                    drag: 3.6,
-                    gravity: 0.026,
-                    r: 1.0,
-                    g: 0.78,
-                    b: 0.44,
-                    size: rand(1.4, 2.5),
-                    alpha: 0.78,
-                    life: rand(1.6, 3.1),
-                    strobe: rand(9, 16),
-                    stretch: 0.014,
-                    turb: 0.022,
-                    isTrail: true
-                  });
+                  this._spawnSpark(
+                    ex + rand(-0.004, 0.004),
+                    y0 + rand(-0.004, 0.004),
+                    evx + rand(-0.014, 0.014) * invAspect,
+                    rand(-0.028, -0.006),
+                    3.6, 0.026,
+                    1.0, 0.78, 0.44, 1.0, 0.78, 0.44,
+                    rand(1.4, 2.5), 0.78, rand(1.6, 3.1),
+                    0, 0.55, 1.8,
+                    rand(9, 16), 0.014, 0.022,
+                    0, false, true
+                  );
                 }
               }
-              this.sparkPool.push(s);
-              this.sparks[i] = this.sparks[this.sparks.length - 1];
-              this.sparks.pop();
+              this._removeSpark(i);
               continue;
             }
 
             // División aérea (Crossette)
-            if (s.splitAt > 0 && !s.hasSplit && s.age >= s.splitAt) {
-              s.hasSplit = true;
+            const splitAt = sSplitAt[i];
+            if (splitAt > 0 && (sFlags[i] & 2) === 0 && age >= splitAt) {
+              sFlags[i] |= 2;
+              const bx = sx[i], by = y0;
+              const bvx = svx[i] * 0.55, bvy = svy[i] * 0.55;
+              const br = sr2[i] * 1.2, bg = sg2[i] * 1.2, bb = sb2[i] * 1.2;
+              const bSize = sSize[i] * 0.76;
+              const bPhase = sPhase[i];
               for (let k = 0; k < 4; k++) {
-                const a = (k / 4) * Math.PI * 2 + s.phase;
-                const burstV = 0.075;
-                this._spawnSpark({
-                  x: s.x,
-                  y: s.y,
-                  vx: s.vx * 0.55 + Math.cos(a) * burstV * invAspect,
-                  vy: s.vy * 0.55 + Math.sin(a) * burstV,
-                  drag: 2.3,
-                  gravity: 0.072,
-                  r: s.r2 * 1.2,
-                  g: s.g2 * 1.2,
-                  b: s.b2 * 1.2,
-                  size: s.size * 0.76,
-                  life: rand(1.1, 1.65),
-                  trailRate: 18,
-                  trailLife: 0.42,
-                  strobe: 14,
-                  stretch: 0.028,
-                  emberAfter: true
-                });
+                const a = k * 1.5707963 + bPhase;
+                this._spawnSpark(
+                  bx, by,
+                  bvx + Math.cos(a) * 0.075 * invAspect,
+                  bvy + Math.sin(a) * 0.075,
+                  2.3, 0.072,
+                  br, bg, bb, br, bg, bb,
+                  bSize, 1.0, rand(1.1, 1.65),
+                  18, 0.42, 1.8,
+                  14, 0.028, 0.012,
+                  0, true, false
+                );
               }
-              s.age = s.life; // terminar cometa padre
+              this._removeSpark(i);
               continue;
             }
 
-            const damp = Math.exp(-s.drag * dt);
-            s.vx *= damp;
-            s.vy = s.vy * damp - s.gravity * dt;
+            // Aproximación racional de alta precisión para exp(-drag * dt) (error < 0.0001)
+            const ddt = sDrag[i] * dt;
+            const damp = 1 / (1 + ddt + 0.5 * ddt * ddt + 0.1666667 * ddt * ddt * ddt);
+            let vx = svx[i] * damp;
+            const vy = svy[i] * damp - sGrav[i] * dt;
 
             // Turbulencia atmosférica suave
-            if (s.turb > 0) {
-              s.vx += Math.sin(time * 2.3 + s.phase + s.y * 14.0) * s.turb * dt;
+            const turb = sTurb[i];
+            if (turb > 0) {
+              vx += Math.sin(timeTurb + sPhase[i] + y0 * 14.0) * turb * dt;
             }
 
-            const prevX = s.x;
-            const prevY = s.y;
-            s.x += s.vx * dt;
-            s.y += s.vy * dt;
+            const prevX = sx[i];
+            const nx = prevX + vx * dt;
+            const ny = y0 + vy * dt;
+            svx[i] = vx;
+            svy[i] = vy;
+            sx[i] = nx;
+            sy[i] = ny;
 
-            const t = s.age / s.life;
+            const t = age * sInvLife[i];
+            const r1 = sr[i], g1 = sg[i], b1 = sb[i];
+            const cr = r1 + (sr2[i] - r1) * t;
+            const cg = g1 + (sg2[i] - g1) * t;
+            const cb = b1 + (sb2[i] - b1) * t;
 
             // Micro-partículas de estela luminosa continua
-            if (s.trailRate > 0 && t < 0.82 && this.sparks.length < 15500) {
-              const crowdFactor = this.sparks.length > 10000 ? 0.55 : 1.0;
-              s.trailAcc += dt * s.trailRate * crowdFactor * (1 - t * 0.65);
-              while (s.trailAcc >= 1) {
-                s.trailAcc -= 1;
-                const f = Math.random();
-                this._spawnSpark({
-                  x: lerp(prevX, s.x, f),
-                  y: lerp(prevY, s.y, f),
-                  vx: s.vx * 0.10 + rand(-0.004, 0.004),
-                  vy: s.vy * 0.10 - 0.004,
-                  drag: 4.5,
-                  gravity: 0.028,
-                  r: lerp(s.r, s.r2, t) * 0.85,
-                  g: lerp(s.g, s.g2, t) * 0.78,
-                  b: lerp(s.b, s.b2, t) * 0.70,
-                  size: s.trailSize * (1 - t * 0.35),
-                  alpha: 0.62 * (1 - t * 0.5),
-                  life: s.trailLife * rand(0.7, 1.15),
-                  stretch: 0.014,
-                  turb: 0.01,
-                  isTrail: true
-                });
+            const tRate = sTrailRate[i];
+            if (tRate > 0 && t < 0.82 && this.sparkCount < 15500) {
+              const crowdFactor = this.sparkCount > 10000 ? 0.55 : 1.0;
+              let acc = sTrailAcc[i] + dt * tRate * crowdFactor * (1 - t * 0.65);
+              if (acc >= 1) {
+                const tSize = sTrailSize[i] * (1 - t * 0.35);
+                const tAlpha = 0.62 * (1 - t * 0.5);
+                const tLifeBase = sTrailLife[i];
+                const tr = cr * 0.85, tg = cg * 0.78, tb = cb * 0.70;
+                const tvxBase = vx * 0.10, tvyBase = vy * 0.10 - 0.004;
+                while (acc >= 1) {
+                  acc -= 1;
+                  const f = Math.random();
+                  this._spawnSpark(
+                    prevX + (nx - prevX) * f,
+                    y0 + (ny - y0) * f,
+                    tvxBase + rand(-0.004, 0.004),
+                    tvyBase,
+                    4.5, 0.028,
+                    tr, tg, tb, tr, tg, tb,
+                    tSize, tAlpha, tLifeBase * rand(0.7, 1.15),
+                    0, 0.55, 1.8,
+                    0, 0.014, 0.01,
+                    0, false, true
+                  );
+                }
               }
+              sTrailAcc[i] = acc;
             }
 
-            let alpha = s.alpha * Math.pow(1 - t, 1.45);
-            if (s.strobe > 0 && t > 0.25) {
-              const tw = 0.35 + 0.65 * Math.max(0, Math.sin(s.age * s.strobe + s.phase));
-              alpha *= tw;
-            }
+            // Frustum culling rápido: omitir sprites fuera de pantalla
+            if (nx < -0.08 || nx > 1.08 || ny < 0.04 || ny > 1.08) continue;
 
-            const cr = lerp(s.r, s.r2, t);
-            const cg = lerp(s.g, s.g2, t);
-            const cb = lerp(s.b, s.b2, t);
+            let alpha = sAlpha[i] * POW_145_LUT[(t * POW_LUT_SIZE) | 0];
+            const strobe = sStrobe[i];
+            if (strobe > 0 && t > 0.25) {
+              const sVal = Math.sin(age * strobe + sPhase[i]);
+              alpha *= 0.35 + (sVal > 0 ? 0.65 * sVal : 0);
+            }
 
             renderer.pushSprite(
-              s.x,
-              s.y,
-              s.vx,
-              s.vy,
+              nx,
+              ny,
+              vx,
+              vy,
               cr,
               cg,
               cb,
               alpha,
-              s.size * (1 - t * 0.32),
-              s.type,
-              s.stretch
+              sSize[i] * (1 - t * 0.32),
+              sType[i],
+              sStretch[i]
             );
-          }
-
-          /* 5. Ordenar las 8 luces más intensas para el shader ambiental */
-          activeLights.sort((a, b) => b.intensity - a.intensity);
-          this.lightsFlat.fill(0);
-          this.colorsFlat.fill(0);
-          const maxL = Math.min(8, activeLights.length);
-          for (let i = 0; i < maxL; i++) {
-            const L = activeLights[i];
-            this.lightsFlat[i * 4] = L.x;
-            this.lightsFlat[i * 4 + 1] = L.y;
-            this.lightsFlat[i * 4 + 2] = L.radius;
-            this.lightsFlat[i * 4 + 3] = L.intensity;
-            this.colorsFlat[i * 3] = L.r;
-            this.colorsFlat[i * 3 + 1] = L.g;
-            this.colorsFlat[i * 3 + 2] = L.b;
           }
         }
       }
@@ -2704,13 +2831,14 @@
 
       const audio = new CinematicAudioEngine();
       const renderer = new CinemaWebGLRenderer(canvas);
-      const director = new FireworkDirector(audio);
+      const director = new FireworkDirector(audio, renderer);
 
       let cues = buildChoreography();
       let cueIndex = 0;
       let storyTime = 0;
       let globalTime = 0;
       let epilogueTimer = 3.5;
+      let lastProgress = -1;
 
       // Paralaje suave con cursor o movimiento táctil
       const pointer = { targetX: 0, targetY: 0, x: 0, y: 0 };
@@ -2722,7 +2850,8 @@
         [p1, p2, p3, p4].forEach((el) => el.classList.remove('visible'));
         btnReplay.classList.remove('highlight-replay');
         lblReplay.textContent = 'Reproducir';
-        progressEl.style.width = '0%';
+        lastProgress = 0;
+        progressEl.style.transform = 'scaleX(0)';
       }
 
       function applyUICue(name) {
@@ -2924,9 +3053,12 @@
         // Actualizar música procedural sincronizada
         audio.updateScore(storyTime);
 
-        // Actualizar progreso visual discreto
-        const pct = clamp((storyTime / STORY_TOTAL_DURATION) * 100, 0, 100);
-        progressEl.style.width = pct.toFixed(2) + '%';
+        // Actualizar progreso visual discreto en GPU (sin disparar layout/reflow)
+        const progress = clamp(storyTime / STORY_TOTAL_DURATION, 0, 1);
+        if (Math.abs(progress - lastProgress) >= 0.0005 || (progress === 1 && lastProgress !== 1)) {
+          lastProgress = progress;
+          progressEl.style.transform = `scaleX(${progress.toFixed(4)})`;
+        }
 
         // Actualizar física y renderizar escena HDR
         director.updateAndBuildSprites(dt, globalTime, storyTime, renderer, pointer);

@@ -2774,17 +2774,34 @@
         lblSound.textContent = isOn ? 'Sonido On' : 'Sonido';
       }
 
-      // Activar el sonido por defecto (si el navegador restringe el autoplay, se reanuda al primer toque/clic)
+      // Activar el sonido por defecto (si el navegador restringe el autoplay, se desbloquea al primer gesto válido)
       syncSoundUI(audio.toggle(true));
-      const unlockAudioOnFirstGesture = () => {
-        if (audio.enabled && audio.ctx && audio.ctx.state === 'suspended') {
-          audio.ctx.resume();
-        }
-        window.removeEventListener('pointerdown', unlockAudioOnFirstGesture);
-        window.removeEventListener('keydown', unlockAudioOnFirstGesture);
+      const unlockEvents = ['touchstart', 'touchend', 'pointerdown', 'click', 'keydown'];
+      const removeUnlockListeners = () => {
+        unlockEvents.forEach((ev) => window.removeEventListener(ev, unlockAudioOnFirstGesture));
       };
-      window.addEventListener('pointerdown', unlockAudioOnFirstGesture, { passive: true });
-      window.addEventListener('keydown', unlockAudioOnFirstGesture, { passive: true });
+      const unlockAudioOnFirstGesture = () => {
+        if (!audio.enabled) {
+          removeUnlockListeners();
+          return;
+        }
+        if (!audio.ctx) {
+          audio.init();
+        }
+        if (audio.ctx.state === 'running') {
+          removeUnlockListeners();
+          return;
+        }
+        const maybePromise = audio.ctx.resume();
+        if (maybePromise && typeof maybePromise.then === 'function') {
+          maybePromise.then(() => {
+            if (audio.ctx && audio.ctx.state === 'running') {
+              removeUnlockListeners();
+            }
+          }).catch(() => {});
+        }
+      };
+      unlockEvents.forEach((ev) => window.addEventListener(ev, unlockAudioOnFirstGesture, { passive: true }));
 
       btnSound.addEventListener('click', (e) => {
         e.stopPropagation();
